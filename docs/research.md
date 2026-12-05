@@ -391,7 +391,15 @@ Decompiled code analysis reveals `thermalmonitord`'s polling characteristics:
 - **Fast Mode**: Under thermal load, polling reduces to approximately 250ms
 - **Reclaim Frequency**: The daemon will reclaim control if `Ftst` is not set
 
-Implementations requiring persistent manual control must maintain `Ftst=1` state.
+Manual control requirements for the tested models are:
+
+| Chip | Test status | Requires `Ftst=1` |
+|---|---|---|
+| M1 | Tested | No |
+| M2 | Untested | Unknown |
+| M3 | Tested | Yes |
+| M4 | Tested | No |
+| M5 | Tested | No |
 
 ## Further Testing & Research
 
