@@ -142,7 +142,7 @@ Through disassembly of `thermalmonitord` and `AppleSMC.kext`, several key archit
 
 Prior work established the basic SMC key schema from the Linux kernel `applesmc` driver [^9]: `F0Md` for fan mode, `F0Tg` for target RPM, and `Ftst` for force/test state [^7][^8]. These keys were accessible via standard `IOKit` calls on earlier hardware but failed on Apple Silicon.
 
-Initial attempts to write `F0Md` on M4 hardware returned `0xe00002c2` (`kIOReturnNotPrivileged`). Investigation focused on code signing and permission combinations. This proved to be a dead end: Developer ID code signing is required (see [Privilege Requirements](#privilege-requirements)).
+Initial attempts to write `F0Md` on M4 hardware returned `0xe00002c2` (`kIOReturnBadArgument`). Investigation focused on code signing and permission combinations. This proved to be a dead end: Developer ID code signing is required (see [Privilege Requirements](#privilege-requirements)).
 
 System-level tracing using `dtrace` on `thermalmonitord` and `AppleSMC` kernel extension revealed the actual blocker. Reading `F0Md` returned `3` (system mode). Writes to change it failed with `0x82` (`kSMCBadCommand`), a firmware-level rejection. The `thermalmonitord` daemon enforced mode 3, preventing direct mode changes.
 
@@ -226,7 +226,7 @@ Commands:
 - `5` - Read value
 - `6` - Write value
 
-**Access Control**: All three commands use the same `IOKit` call path (`IOServiceOpen` with connection type `0`, `IOConnectCallStructMethod` with selector `2`). The permission difference between reads and writes appears to be enforced by the SMC firmware's per-key attribute system rather than by `IOKit` connection parameters. The VirtualSMC SDK [^16] documents that each SMC key carries an attribute byte: bit 7 (`0x80`) grants read access, bit 6 (`0x40`) grants write access, and bit 0 (`0x01`) marks private write (requiring elevated privileges). Most sensor keys (temperatures, fan speeds) carry attribute `0x80` (read-only) or `0x90` (read + function), while fan control keys carry `0xC0` or `0xC1` (read + write, sometimes private write). Command `5` (read) to a key with bit 7 set succeeds from any user process. Command `6` (write) to a restricted key returns `kIOReturnNotPrivileged` (`0xe00002c2`) unless the calling process runs as root.
+**Access Control**: All three commands use the same `IOKit` call path (`IOServiceOpen` with connection type `0`, `IOConnectCallStructMethod` with selector `2`). The permission difference between reads and writes appears to be enforced by the SMC firmware's per-key attribute system rather than by `IOKit` connection parameters. The VirtualSMC SDK [^16] documents that each SMC key carries an attribute byte: bit 7 (`0x80`) grants read access, bit 6 (`0x40`) grants write access, and bit 0 (`0x01`) marks private write (requiring elevated privileges). Most sensor keys (temperatures, fan speeds) carry attribute `0x80` (read-only) or `0x90` (read + function), while fan control keys carry `0xC0` or `0xC1` (read + write, sometimes private write). Command `5` (read) to a key with bit 7 set succeeds from any user process. Command `6` (write) to a restricted key returns `kIOReturnNotPrivileged` (`0xe00002c1`) unless the calling process runs as root.
 
 ### thermalmonitord (Apple Silicon)
 
@@ -252,7 +252,7 @@ Observed reclaim behavior and persistence requirements are summarized in [Daemon
 
 | Code         | Name                     | Description                                                       |
 | ------------ | ------------------------ | ----------------------------------------------------------------- |
-| `0xe00002c2` | `kIOReturnNotPrivileged` | Operation requires root privileges (use privileged helper daemon) |
+| `0xe00002c1` | `kIOReturnNotPrivileged` | Operation requires root privileges (use privileged helper daemon) |
 
 **SMC Errors (returned in `result` field):**
 
