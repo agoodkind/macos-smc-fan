@@ -202,7 +202,7 @@ The unlock sequence is implemented in `FanController.unlockFanControlSync()` (se
 
 **Sleep/Wake Behavior:**
 
-- The SMC firmware (`RTKit`) automatically resets `Ftst` to `0` during sleep state transitions. Analysis of `thermalmonitord`'s decompiled sleep handler shows the daemon does not explicitly reset `Ftst`. The firmware performs this reset independently.
+- The SMC firmware (`RTKit`) may reset `Ftst` to `0` during sleep state transitions. Analysis of `thermalmonitord`'s decompiled sleep handler shows the daemon does not explicitly reset `Ftst`.
 - Manual fan control is lost on wake and must be re-established. Runtime testing confirms that re-executing the unlock sequence after wake restores control.
 - Implementations should monitor system sleep/wake notifications to handle this reset behavior.
 
@@ -332,7 +332,7 @@ Decompiled code analysis of `thermalmonitord` reveals built-in debugging capabil
 
 These flags are checked in `thermalmonitord`'s initialization code and can aid in tracing firmware behavior and SMC communication patterns. Verbose logs appear in Console.app or via `log stream --predicate 'process == "thermalmonitord"'`.
 
-**Wake Handler**: Decompiled code shows `thermalmonitord` listens for `kIOMessageSystemWillPowerOn` (`0xe0000310`) to re-initialize after wake. The wake handler re-creates power assertions and notifies controllers that the system is awake. Implementations should similarly monitor `NSWorkspace.didWakeNotification` to re-establish manual control after sleep state transitions.
+**Wake Handler**: Decompiled code shows `thermalmonitord` listens for `kIOMessageSystemWillPowerOn` (`0xe0000320`) to re-initialize after wake. The wake handler re-creates power assertions and notifies controllers that the system is awake. Implementations should similarly monitor `NSWorkspace.didWakeNotification` to re-establish manual control after sleep state transitions.
 
 ## Fan Control Behavior
 
