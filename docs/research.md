@@ -296,21 +296,21 @@ typedef struct {
 
 ### Swift Layout
 
-The same 80-byte structure is expressed in Swift as `SMCParamStruct` in [Sources/SMCKit/SMCParamStruct.swift](../Sources/SMCKit/SMCParamStruct.swift). The Swift definition mirrors the C layout above, with nested types for `Version`, `PLimitData`, and `KeyInfo`:
+The same 80-byte structure is expressed in Swift as `SMCParamStruct` in [Sources/SMCKit/SMCParamStruct.swift](../Sources/SMCKit/SMCParamStruct.swift). The Swift definition uses nested types for `Version`, `PLimitData`, and `KeyInfo`:
 
 ```swift
 public struct SMCParamStruct {
     public typealias Bytes32 = (UInt8, UInt8, UInt8, UInt8, /* ...32 bytes... */)
 
-    public struct Version {     /* 4 bytes: major, minor, build, reserved + UInt16 release */ }
+    public struct Version {     /* 6 bytes: major, minor, build, reserved + UInt16 release */ }
     public struct PLimitData {  /* 16 bytes: version, length, cpuPLimit, gpuPLimit, memPLimit */ }
     public struct KeyInfo {     /* dataSize, dataType, dataAttributes (size=9, stride=12) */ }
 
     public var key: UInt32        // 0-3
-    public var vers = Version()   // 4-7
-    public var pLimitData = PLimitData()  // 8-23
-    public var keyInfo = KeyInfo()        // 28-39 (Swift stride aligns to C offset 28)
-    public var padding: UInt16    // 24-27 region; covered by automatic Swift alignment
+    public var vers = Version()   // 4-9
+    public var pLimitData = PLimitData()  // 12-27
+    public var keyInfo = KeyInfo()        // 28-36
+    public var padding: UInt16    // 38-39
     public var result: UInt8      // 40
     public var status: UInt8      // 41
     public var data8: UInt8       // 42
@@ -319,7 +319,7 @@ public struct SMCParamStruct {
 }
 ```
 
-Despite initial concerns about Swift struct padding differing from C, testing with `MemoryLayout.offset` confirms that Swift places all fields at the expected kernel ABI offsets. The nested `KeyInfo` struct has `size=9` but `stride=12`, and Swift's layout engine accounts for this when computing parent struct offsets. Pure Swift implementations work without C bridging code, as long as `MemoryLayout<SMCParamStruct>.stride` (not `.size`) is used when calling `IOConnectCallStructMethod`. See [Sources/SMCKit/SMCConnection.swift](../Sources/SMCKit/SMCConnection.swift) for the call sites.
+Despite initial concerns about Swift struct padding differing from C, testing with `MemoryLayout.offset` confirms that Swift places all fields at the expected kernel ABI offsets. `KeyInfo` has a size of 9 bytes and a stride of 12 bytes. Within `SMCParamStruct`, Swift places `padding` at byte 38. Pure Swift implementations work without C bridging code, as long as `MemoryLayout<SMCParamStruct>.stride` (not `.size`) is used when calling `IOConnectCallStructMethod`. See [Sources/SMCKit/SMCConnection.swift](../Sources/SMCKit/SMCConnection.swift) for the call sites.
 
 ### Debugging
 
