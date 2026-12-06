@@ -10,9 +10,10 @@ import Foundation
 import Security
 import ServiceManagement
 
+/// Handles macOS authorization for privileged operations
 enum Authorization {
 
-  /// Request authorization to install a privileged helper.
+  /// Request authorization to install privileged helper
   static func requestInstallRights() throws -> AuthorizationRef {
     var authRef: AuthorizationRef?
 

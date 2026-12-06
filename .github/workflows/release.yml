@@ -15,12 +15,14 @@ on:
           - stable
           - prerelease
 
-# Let active releases finish when another run starts for a matching ref.
+# One group per ref. Every run this workflow now takes is a real release, so
+# none of them cancels an in-flight publish. The signed dry run moved into CI's
+# Verify job and is no longer triggered here.
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-# Grant permissions requested by reusable workflow jobs.
+# The caller must grant every permission the called workflow's jobs request.
 permissions:
   contents: write
   id-token: write

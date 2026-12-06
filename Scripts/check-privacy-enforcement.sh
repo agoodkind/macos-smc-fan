@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Enable unannotated log interpolation for this compiler check.
-# Restore its compile guard on exit.
+# Scripts/check-privacy-enforcement.sh
+#
+# Guard B verification: flips #if false to #if true in PrivacyEnforcementTests.swift,
+# builds, asserts that the compiler rejects the unannotated interpolation, then reverts.
 
 set -e
 

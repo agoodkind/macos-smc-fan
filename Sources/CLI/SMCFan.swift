@@ -12,8 +12,9 @@ import SMCFanProtocol
 
 private let log = AppLog.make(category: "XPCClient")
 
+/// Exit code used for CLI usage errors such as a missing argument value.
 private let usageErrorExitCode: Int32 = 2
-/// `set` requires a fan index and an RPM target.
+/// The `set` command requires a fan index and an RPM target.
 private let setCommandArgumentCount = 2
 
 /// Interactive CLI writes default to high priority and can preempt lower priority clients.

@@ -5,7 +5,9 @@
 //  Created by Alexander Goodkind <alex@goodkind.io> on 2026-04-20.
 //  Copyright © 2026, all rights reserved.
 //
-//  Concurrent callbacks must resume an XPC continuation only once.
+//  Unit tests for the exactly once semantics of ResumeGuard. The XPC client's
+//  continuation safety depends on this invariant.
+//
 
 import Foundation
 import Testing
@@ -46,6 +48,7 @@ struct ResumeGuardTests {
   }
 }
 
+/// Thread safe counter for the concurrent test.
 private final class Counter: @unchecked Sendable {
   private var _value = 0
   private let lock = NSLock()

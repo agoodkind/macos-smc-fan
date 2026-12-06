@@ -5,7 +5,11 @@
 //  Created by Alexander Goodkind <alex@goodkind.io> on 2026-07-27.
 //  Copyright © 2026, all rights reserved.
 //
-//  These tests check how `buildKeyReadResults` pairs XPC reply arrays with requested keys.
+//  Unit tests for the reply-array contract `readKeys` enforces before
+//  pairing each requested key with its result. No live helper is needed:
+//  `buildKeyReadResults` is the pure pairing/validation step pulled out of
+//  the XPC reply closure.
+//
 
 import Testing
 

@@ -5,7 +5,9 @@
 //  Created by Alexander Goodkind <alex@goodkind.io> on 2026-01-18.
 //  Copyright © 2026, all rights reserved.
 //
-// Use AppLog for diagnostics and CLIOut for command output.
+//  User-facing stdout/stderr writes per Rule 5.
+//  Diagnostic output goes to os.Logger, not here.
+//
 
 import Foundation
 

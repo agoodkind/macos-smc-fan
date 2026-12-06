@@ -5,6 +5,13 @@
 //  Created by Alexander Goodkind <alex@goodkind.io> on 2026-01-18.
 //  Copyright © 2026, all rights reserved.
 //
+//  Single source of truth for unified logging across the io.goodkind.fan ecosystem.
+//
+//  Design note: make(category:) returns AppLog.Channel rather than os.Logger directly.
+//  os.Logger extensions that shadow existing overloads cause ambiguous overload errors
+//  when both OSLogMessage and AppLogMessage conform to ExpressibleByStringLiteral.
+//  AppLog.Channel exposes only AppLogMessage typed methods, so unannotated interpolation
+//  fails to compile (Rule 7 Guard B) without the overload ambiguity.
 
 import CryptoKit
 import Foundation
@@ -13,7 +20,8 @@ import os
 
 // MARK: - Privacy
 
-/// Choose which interpolated values can appear in unified logs.
+/// Privacy annotation required on every interpolated value in a log message.
+/// Mirrors the OSLogPrivacy API surface so call sites read identically.
 public struct AppLogPrivacy: Sendable {
   public static let `public` = AppLogPrivacy(.public)
   public static let `private` = AppLogPrivacy(.private)
@@ -46,7 +54,8 @@ public struct AppLogPrivacy: Sendable {
 
 // MARK: - AppLogMessage
 
-/// Every interpolated value requires an explicit `privacy` argument.
+/// Message type whose StringInterpolation REQUIRES a privacy: argument on every interpolated value.
+/// Unannotated interpolation (e.g. log.info("x=\(val)")) fails to compile.
 public struct AppLogMessage: ExpressibleByStringInterpolation, ExpressibleByStringLiteral, Sendable
 {
   public let rendered: String
@@ -113,8 +122,12 @@ public enum AppLog {
   nonisolated(unsafe) private static var _bootstrapped: Bool = false
   private static let bootstrapLock = NSLock()
 
-  /// Initialize logging at executable startup. Only one call installs a Swift log handler.
-  /// Each call updates its subsystem and logs process startup information.
+  /// Call as the first statement in every executable target entry point, before any other logic.
+  /// Idempotent. Safe to call more than once. Must not throw.
+  ///
+  /// `LoggingSystem.bootstrap` aborts the process on a second call, so we
+  /// gate it behind a one shot flag protected by a lock. Subsequent calls
+  /// only update the subsystem label.
   public static func bootstrap(subsystem: String) {
     bootstrapLock.lock()
     let firstCall = !_bootstrapped
@@ -133,12 +146,13 @@ public enum AppLog {
     )
   }
 
-  /// Create one channel per source file for its log category.
+  /// Returns a log channel scoped to the given category.
+  /// Declare one per source file at file scope: private let log = AppLog.make(category: "MyType")
   public static func make(category: String) -> Channel {
     Channel(logger: os.Logger(subsystem: _subsystem, category: category))
   }
 
-  /// Use a signposter to measure operations that may exceed 50 ms.
+  /// Returns a signposter for bracketing operations that may exceed 50 ms.
   @available(macOS 12, *)
   public static func signposter(category: String = "Performance") -> OSSignposter {
     OSSignposter(subsystem: _subsystem, category: category)
@@ -146,8 +160,8 @@ public enum AppLog {
 
   // MARK: - Channel
 
-  /// A separate channel avoids ambiguous string literals. Extending `os.Logger` with
-  /// `AppLogMessage` overloads would let one literal match two message types.
+  /// Thin wrapper around os.Logger that accepts only AppLogMessage, enforcing privacy annotations
+  /// at compile time. Every log method requires a fully annotated AppLogMessage argument.
   public struct Channel: Sendable {
     private let logger: os.Logger
 
@@ -179,7 +193,8 @@ public enum AppLog {
 
 // MARK: - swift-log bridge
 
-/// Writes Swift `Logging` messages to Apple's unified logging system.
+/// Routes every transitive swift-log consumer through os.Logger so events land in the unified log.
+/// Installed by AppLog.bootstrap inside LoggingSystem.bootstrap.
 private struct OSLogHandler: LogHandler, Sendable {
   let logger: os.Logger
   var metadata: Logging.Logger.Metadata = [:]

@@ -1,27 +1,35 @@
+# Build artifacts
 Products/
 build/
 
+# Xcode
 xcuserdata/
 *.xcodeproj
 DerivedData/
 
+# Swift Package Manager
 .build/
 .swiftpm/
 Package.resolved
 .DS_Store
 
+# Local configuration (developer-specific)
 App/Config/local.xcconfig
 Config/local.xcconfig
 
+# Editors (personal / machine-specific; use `git add -f` to share team defaults)
 .vscode/
 .idea/
 *.code-workspace
 
+# swift-mk scratch (fetched modules, built binary, logs)
 .make/
 .config/mise/conf.d/swift-mk.toml
 
+# Misc
 *.profraw
 .mypy_cache/
 .swift-version
 
+# Research files
 research/

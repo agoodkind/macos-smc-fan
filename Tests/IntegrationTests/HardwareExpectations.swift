@@ -8,15 +8,16 @@
 
 import Foundation
 
-/// To record expectations for a Mac model:
+/// Hardware-specific behavioral expectations for integration tests.
+/// Each model's expectations are stored as a plist in Tests/IntegrationTests/Fixtures/.
 ///
-/// 1. Run `sudo smcfan list` to read fan counts and RPM limits.
-/// 2. Read `F0md` and `F0Md` with `sudo smcfan read` to check which spelling works.
-/// 3. Run `sudo smcfan read Ftst` to check whether this diagnostic key exists.
-/// 4. Run `sudo smcfan set 0 1000`, then `sudo smcfan list` to see how firmware handles a target below its reported minimum.
-/// 5. Return fan 0 to automatic control with `sudo smcfan auto 0`.
-/// 6. Copy a plist in [Fixtures](Fixtures), name it after this Mac's `hw.model` identifier,
-///    and enter its readings.
+/// To add a new model:
+/// 1. Run `sudo smcfan list` to see fan count, min/max RPM
+/// 2. Run `sudo smcfan read F0md` and `sudo smcfan read F0Md` to find mode key casing
+/// 3. Run `sudo smcfan read Ftst` to check Ftst availability
+/// 4. Run `sudo smcfan set 0 1000` then `sudo smcfan list` to observe below-min behavior
+/// 5. Copy an existing plist in Fixtures/, name it with your hw.model (e.g., Mac18,3.plist)
+/// 6. Fill in the values and submit a PR
 struct HardwareExpectations: Codable, Sendable {
   let chipName: String
   let modelIdentifier: String
@@ -32,11 +33,13 @@ struct HardwareExpectations: Codable, Sendable {
   let rampFromIdleSeconds: TimeInterval
 }
 
-/// Each fixture stores its case name as a string.
+/// Decoded from a plist `<string>` whose value is the camelCase case name.
+/// Custom Codable keeps that wire format while leaving the enum without a
+/// `String` raw type, so the case-name lint rules do not conflict.
 enum BelowMinBehavior: Codable, Sendable {
-  /// Firmware raises a target below its reported minimum to that minimum.
+  /// Firmware clamps target to hardware minimum (e.g., Target: 2317)
   case clampedToMin
-  /// Firmware keeps a requested target below its reported minimum.
+  /// Firmware preserves the exact target value written (e.g., Target: 1000)
   case preserved
 
   init(from decoder: any Decoder) throws {
@@ -64,12 +67,14 @@ enum BelowMinBehavior: Codable, Sendable {
   }
 }
 
+/// See `BelowMinBehavior` for why this uses custom Codable instead of a
+/// `String` raw type.
 enum AutoModeTargetBehavior: Codable, Sendable {
-  /// Firmware uses its reported minimum RPM as its target.
+  /// Target shows the hardware min RPM (thermalmonitord sets it)
   case minRPM
-  /// Firmware reports a target of zero.
+  /// Target shows 0 (system control)
   case zero
-  /// Firmware can report a target of zero or its minimum RPM.
+  /// Either 0 or min RPM depending on thermal state
   case zeroOrMinRPM
 
   init(from decoder: any Decoder) throws {
@@ -106,7 +111,8 @@ enum AutoModeTargetBehavior: Codable, Sendable {
 
 extension HardwareExpectations {
 
-  /// Return nil if this model lacks a fixture or setup cannot read or decode its contents.
+  /// Load expectations for the current hardware from the Fixtures directory.
+  /// Returns nil if no plist exists for this model.
   static func detect() -> HardwareExpectations? {
     let model = currentModel
     let fixturesDir = URL(fileURLWithPath: #filePath)
