@@ -10,18 +10,11 @@ import Foundation
 
 // MARK: - SMC Data Format Conversions
 
-/// SMC data format conversion utilities.
+/// Use these conversions to read or write numeric SMC key values.
 ///
-/// Integer types (ui8, ui16, ui32) and fixed-point types (fpe2, sp78, etc.)
-/// are big-endian on both Intel and Apple Silicon. This is the SMC protocol
-/// convention, confirmed by the Linux kernel applesmc driver (be32_to_cpu),
-/// the Asahi Linux macsmc driver (be32_to_cpu for #KEY), and the VirtualSMC
-/// SDK (OSSwapHostToBigInt for all integer/fixed-point encode/decode).
-///
-/// Float type (flt) is native-endian (little-endian on both Intel and ARM).
-/// On Intel, fan RPMs use fpe2 (2 bytes, big-endian). On Apple Silicon,
-/// fan RPMs use flt (4 bytes, native-endian IEEE 754). The size parameter
-/// distinguishes the two: size=4 is flt, size=2 is fpe2.
+/// SMC integer and fixed-point values use big-endian byte order. Intel Macs store
+/// fan speeds as two-byte `fpe2` values in quarter RPM units. Apple silicon Macs
+/// store fan speeds as four-byte, little-endian IEEE 754 floats (`flt`).
 public enum SMCDataFormat: Sendable {
 
   // MARK: - Float / Fixed-Point
@@ -51,7 +44,7 @@ public enum SMCDataFormat: Sendable {
     return result
   }
 
-  // MARK: - Unsigned Integers (big-endian, SMC protocol convention)
+  // MARK: - Unsigned Integers
 
   public static func uint8(from bytes: [UInt8]) -> UInt8 {
     guard !bytes.isEmpty else { return 0 }

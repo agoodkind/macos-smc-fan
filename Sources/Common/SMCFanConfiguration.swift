@@ -8,11 +8,10 @@
 
 import Foundation
 
-/// Configuration for SMC Fan Control
 public struct SMCFanConfiguration: Sendable {
-  /// Bundle identifier for the privileged SMC XPC helper (LaunchDaemon).
+  /// Identifies the privileged helper that launchd runs as a daemon.
   public let helperBundleID: String
-  /// Bundle identifier for the user space smcd arbiter LaunchAgent.
+  /// Identifies the smcd launch agent that arbitrates fan control.
   public let smcdBundleID: String
 
   public init(helperBundleID: String, smcdBundleID: String = "io.goodkind.smcd") {
@@ -20,7 +19,7 @@ public struct SMCFanConfiguration: Sendable {
     self.smcdBundleID = smcdBundleID
   }
 
-  /// Default configuration, populated from build settings via Config.generated.swift
+  /// Uses the bundle identifiers from the build settings.
   public static let `default` = SMCFanConfiguration(
     helperBundleID: generatedHelperBundleID
   )

@@ -13,8 +13,6 @@ import SMCFanKit
 import SMCFanProtocol
 import SMCKit
 
-// Internal (not private) so SMCFanHelper+BatchRead.swift, in the same target,
-// can log under the same "Helper" category.
 let log = AppLog.make(category: "Helper")
 
 public final class SMCFanHelper: NSObject, NSXPCListenerDelegate, SMCFanHelperProtocol,
@@ -22,18 +20,12 @@ public final class SMCFanHelper: NSObject, NSXPCListenerDelegate, SMCFanHelperPr
 {
   private let listener: NSXPCListener
   private let machServiceName: String
-  // Internal (not private) so SMCFanHelper+BatchRead.swift, in the same
-  // target, can reach the shared SMC connection.
   var fanController: FanController?
   private let fanVerifyLock = NSLock()
   private var fanVerifyTasks: [UInt: Task<Void, Never>] = [:]
   private let arbitrator = FanArbitrator()
 
-  /// Resolves the `ObjectIdentifier` of the `NSXPCConnection` that is
-  /// handling the current call. Every incoming method on this class is
-  /// invoked by NSXPC while `NSXPCConnection.current()` is set to the
-  /// caller's connection, so this gives the helper a stable per client
-  /// identity for arbitration.
+  /// Identify the caller by its XPC connection when checking fan ownership.
   private var callerID: ObjectIdentifier? {
     guard let conn = NSXPCConnection.current() else { return nil }
     return ObjectIdentifier(conn)
@@ -134,8 +126,6 @@ public final class SMCFanHelper: NSObject, NSXPCListenerDelegate, SMCFanHelperPr
     }
   }
 
-  /// Batched multi-key read. The implementation lives in
-  /// `SMCFanHelper+BatchRead.swift` to keep this file within its length limit.
   public func smcReadKeys(_ keys: [String], reply: ([Bool], [Float], [String]) -> Void) {
     batchReadKeys(keys, reply: reply)
   }
@@ -392,9 +382,7 @@ public final class SMCFanHelper: NSObject, NSXPCListenerDelegate, SMCFanHelperPr
       log.info(
         "smc.fan.auto.accepted fan=\(fanIndex, privacy: .public) client=\(clientName, privacy: .public) priority=\(priority, privacy: .public)"
       )
-      // Setting auto is an explicit relinquish: drop ownership so
-      // lower priority clients can immediately take the fan back
-      // without waiting for the TTL to lapse.
+      // Release ownership immediately so lower priority clients can request this fan.
       arbitrator.releaseOwnership(fan: fanIndex, clientID: clientID)
     }
 
@@ -477,7 +465,7 @@ public final class SMCFanHelper: NSObject, NSXPCListenerDelegate, SMCFanHelperPr
     reply(true, false, nil)
   }
 
-  // MARK: - Arbitration surface
+  // MARK: - Fan ownership
 
   public func smcRegisterClient(name: String, reply: (Bool, String?) -> Void) {
     guard let clientID = self.callerID else {

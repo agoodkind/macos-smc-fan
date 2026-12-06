@@ -124,8 +124,7 @@ enum Commands {
     }
   }
 
-  /// Live view of the helper's arbitration state. Shows which client
-  /// owns each fan, at what priority, and how long ago they last wrote.
+  /// Show each fan owner, its priority, and the time since its last write.
   static func owners(priority: Int) async throws {
     let client = makeClient(priority: priority)
     let rows = try await client.getOwnership()

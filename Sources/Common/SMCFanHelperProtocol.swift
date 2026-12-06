@@ -10,7 +10,7 @@ import Foundation
 
 // MARK: - Types
 
-/// Fan information returned from SMC
+/// Reports a fan's measured speed, target, limits, and mode.
 public struct FanInfo: Sendable {
   public let actualRPM: Float
   public let targetRPM: Float
@@ -76,18 +76,15 @@ public typealias SMCFanHelperIdentityReply =
     String?
   ) -> Void
 
-/// Priority constants shared by every client that writes fans through
-/// `SMCFanXPCClient`. The helper arbitrates per fan by these values.
-/// Higher preempts lower while the incumbent is active. Constants are
-/// advisory; any Int is valid.
+/// The helper accepts any integer priority. A higher priority can preempt the current fan owner.
 public enum SMCFanPriority {
-  /// Default passive curve. fancurveagent normal operation.
+  /// Use for normal fan curve adjustments.
   public static let curveNormal = 10
-  /// Cooldown after LLM unload. lmd during hold and ramp down.
+  /// Use while cooling down after unloading a language model.
   public static let llmCooling = 20
-  /// Active LLM inference. lmd's FanCoordinator while inference runs.
+  /// Use while a language model runs inference.
   public static let llmActive = 50
-  /// User initiated boost from the GUI.
+  /// Use when the user requests a fan boost.
   public static let userBoost = 50
 }
 
@@ -99,49 +96,41 @@ public enum SMCFanPriority {
 
 // MARK: - SMCFanHelperProtocol
 
-/// XPC protocol for SMC fan control operations.
-///
-/// Reply signatures use primitive types only so the whole protocol crosses
-/// the NSXPCConnection boundary without a custom coder. Writes return a
-/// `preempted` flag in addition to `success` so callers can distinguish a
-/// priority rejection from an SMC failure.
+/// Write replies include a `preempted` flag to distinguish a priority conflict from an SMC failure.
 @objc public protocol SMCFanHelperProtocol: SMCFanHelperIdentityProtocol {
-  /// Open connection to SMC
+  /// Open the helper's SMC connection.
   func smcOpen(reply: @escaping @Sendable (Bool, String?) -> Void)
 
-  /// Close connection to SMC
+  /// Release the helper's SMC connection.
   func smcClose(reply: @escaping @Sendable (Bool, String?) -> Void)
 
-  /// Read a single SMC key value
+  /// Read a single SMC key.
   func smcReadKey(
     _ key: String,
     reply: @escaping @Sendable (Bool, Float, String?) -> Void
   )
 
-  /// Read multiple SMC key values in a single round trip. Returns three
-  /// parallel arrays, one entry per requested key in request order: per
-  /// key success, per key value (0 when unsuccessful), and per key error
-  /// (empty string for successful entries, since some keys legitimately
-  /// do not exist on a given machine).
+  /// Return success flags, values, and error messages in the same order as `keys`.
+  /// A failed read returns zero for its value. A successful read returns an empty error string.
   func smcReadKeys(
     _ keys: [String],
     reply: @escaping @Sendable ([Bool], [Float], [String]) -> Void
   )
 
-  /// Write a value to an SMC key
+  /// Write a value to an SMC key.
   func smcWriteKey(
     _ key: String,
     value: Float,
     reply: @escaping @Sendable (Bool, String?) -> Void
   )
 
-  /// Get the number of fans in the system
+  /// Read the system fan count.
   func smcGetFanCount(
     reply: @escaping @Sendable (Bool, UInt, String?) -> Void
   )
 
-  /// Get detailed information about a specific fan
-  /// Returns: (success, actualRPM, targetRPM, minRPM, maxRPM, manualMode, error)
+  /// The reply contains success, actual RPM, target RPM, minimum RPM, maximum RPM,
+  /// manual mode, and an optional error, in that order.
   func smcGetFanInfo(
     _ fanIndex: UInt,
     reply:
@@ -156,9 +145,9 @@ public enum SMCFanPriority {
       ) -> Void
   )
 
-  /// Request a fan RPM target. Rejected with `preempted=true` when a
-  /// higher priority owner currently holds this fan. Ownership lapses
-  /// after the helper's TTL with no further writes.
+  /// Request a target speed for one fan. The helper returns `preempted=true` if a
+  /// higher priority client owns the fan. Ownership expires if the client stops writing
+  /// for the duration of the ownership timeout.
   func smcSetFanRPM(
     _ fanIndex: UInt,
     rpm: Float,
@@ -166,35 +155,32 @@ public enum SMCFanPriority {
     reply: @escaping @Sendable (Bool, Bool, String?) -> Void
   )
 
-  /// Hand the fan back to automatic/minimum speed control. Same
-  /// arbitration rules as `smcSetFanRPM`.
+  /// Return the fan to automatic control using the priority rules for `smcSetFanRPM`.
   func smcSetFanAuto(
     _ fanIndex: UInt,
     priority: Int,
     reply: @escaping @Sendable (Bool, Bool, String?) -> Void
   )
 
-  /// Enumerate all SMC keys
+  /// List the SMC keys.
   func smcEnumerateKeys(
     reply: @escaping @Sendable ([String]) -> Void
   )
 
-  /// Register a human readable name for this connection. Optional. When
-  /// set, ownership diagnostics and preemption messages refer to this
-  /// name instead of `<unregistered>`.
+  /// Give this connection a name for ownership reports. The helper uses `<unregistered>`
+  /// until a client registers its name.
   func smcRegisterClient(
     name: String,
     reply: @escaping @Sendable (Bool, String?) -> Void
   )
 
-  /// Snapshot of current arbitration state. Returns four parallel
-  /// arrays, one entry per fan that currently has an owner.
+  /// Return fan indices, client names, priorities, and claim ages in matching order.
   func smcGetOwnership(
     reply: @escaping @Sendable ([UInt], [String], [Int], [Double]) -> Void
   )
 }
 
-/// XPC protocol for log message forwarding from daemon to CLI
+/// A client can implement this protocol to receive log messages from the daemon.
 @objc public protocol SMCFanClientProtocol {
   func logMessage(_ message: String)
 }

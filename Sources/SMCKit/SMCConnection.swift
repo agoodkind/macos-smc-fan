@@ -14,7 +14,7 @@ private let log = AppLog.make(category: "SMCConnection")
 
 // MARK: - SMC Interface
 
-/// Interface to Apple's System Management Controller
+/// This class opens an IOKit connection to the Apple System Management Controller (SMC).
 public final class SMCConnection: @unchecked Sendable {
 
   private let connection: io_connect_t
@@ -69,7 +69,7 @@ public final class SMCConnection: @unchecked Sendable {
 
   // MARK: Public Interface
 
-  /// Read raw bytes from an SMC key
+  /// Read an SMC key as raw bytes with its reported size.
   public func readKey(_ key: String) throws -> (bytes: [UInt8], size: UInt32) {
     let (param, output) = try fetchKeyInfo(key)
 
@@ -92,7 +92,7 @@ public final class SMCConnection: @unchecked Sendable {
     return (bytes, dataSize)
   }
 
-  /// Write raw bytes to an SMC key
+  /// Write raw bytes using the size the SMC reports for the key.
   public func writeKey(_ key: String, bytes: [UInt8]) throws {
     let preview = bytes.prefix(4).map { String(format: "0x%02x", $0) }.joined(separator: " ")
     log.debug("smc.write key=\(key, privacy: .public) bytes=[\(preview, privacy: .public)]")
@@ -119,7 +119,7 @@ public final class SMCConnection: @unchecked Sendable {
     log.debug("smc.write.succeeded key=\(key, privacy: .public)")
   }
 
-  /// Enumerate all SMC keys by reading the #KEY count and iterating with readIndex.
+  /// List SMC keys by index. The result omits indices for which the IOKit call fails.
   public func enumerateKeys() -> [String] {
     guard let (countBytes, countSize) = try? readKey("#KEY"), countSize >= 4 else {
       log.error("smc.enumerate.failed reason=count-read-failed")
@@ -150,7 +150,7 @@ public final class SMCConnection: @unchecked Sendable {
     return keys
   }
 
-  /// Get the hardware model string
+  /// Read the Mac model identifier from `hw.model`.
   public static func hardwareModel() -> String {
     var size = 0
     sysctlbyname("hw.model", nil, &size, nil, 0)
@@ -161,7 +161,7 @@ public final class SMCConnection: @unchecked Sendable {
 
   // MARK: Public Helpers
 
-  /// Fetch key information from SMC
+  /// Read the key information and return both the request and response.
   public func fetchKeyInfo(
     _ key: String
   ) throws -> (param: SMCParamStruct, output: SMCParamStruct) {
@@ -189,7 +189,7 @@ public final class SMCConnection: @unchecked Sendable {
     return (param, output)
   }
 
-  /// Call SMC with input parameters and return output
+  /// Send a request to AppleSMC. Inspect the firmware result in the response.
   public func callSMC(input: SMCParamStruct) throws -> SMCParamStruct {
     var inp = SMCParamStruct()
     withUnsafeMutableBytes(of: &inp) { rawBuffer in
@@ -197,8 +197,7 @@ public final class SMCConnection: @unchecked Sendable {
     }
     inp.key = input.key
     inp.data8 = input.data8
-    // readIndex passes the key index here, so dropping it makes every
-    // indexed read return the key at index 0.
+    // The `readIndex` command takes the requested key index in `data32`.
     inp.data32 = input.data32
     inp.keyInfo.dataSize = input.keyInfo.dataSize
     inp.bytes = input.bytes
@@ -225,7 +224,7 @@ public final class SMCConnection: @unchecked Sendable {
     return out
   }
 
-  /// Convert a 4-character string to UInt32
+  /// Pack a four-character SMC key into a `UInt32` with the first byte most significant.
   public func fourCharCode(from string: String) throws -> UInt32 {
     guard string.count == 4 else {
       throw SMCError.firmware(.badParameter)
@@ -233,7 +232,7 @@ public final class SMCConnection: @unchecked Sendable {
     return string.utf8.reduce(0) { ($0 << 8) | UInt32($1) }
   }
 
-  /// Convert a byte array to a 32-byte tuple
+  /// The result contains 32 bytes. Short inputs receive zero padding and longer inputs contribute their first 32 bytes.
   public func bytesToTuple(_ array: [UInt8]) -> SMCParamStruct.Bytes32 {
     var padded = array + Array(repeating: 0, count: max(0, 32 - array.count))
     if padded.count > 32 { padded = Array(padded.prefix(32)) }

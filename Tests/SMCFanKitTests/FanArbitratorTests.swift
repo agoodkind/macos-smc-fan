@@ -5,9 +5,7 @@
 //  Created by Alexander Goodkind <alex@goodkind.io> on 2026-04-21.
 //  Copyright © 2026, all rights reserved.
 //
-//  Priority arbitration state machine. No XPC, no threads. Tests pass
-//  synthetic `ObjectIdentifier`s and compare the returned ClaimDecision.
-//
+//  Distinct object identifiers stand in for clients competing to control the same fan.
 
 import Foundation
 import Testing
@@ -129,7 +127,6 @@ struct FanArbitratorTests {
     arbitrator.registerClientName("other", for: otherID)
     _ = arbitrator.decideClaim(fan: 0, priority: 50, clientID: ownerID)
     arbitrator.cleanupClient(id: ownerID)
-    // A lower priority writer should now succeed immediately.
     let result = arbitrator.decideClaim(fan: 0, priority: 10, clientID: otherID)
     if case .rejected = result { Issue.record("cleanup should release ownership") }
   }

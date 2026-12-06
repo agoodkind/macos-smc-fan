@@ -12,8 +12,6 @@ import SMCKit
 // MARK: - Connection and batch key reads
 
 extension SMCFanHelper {
-  // Internal so the protocol entry point in SMCFanHelper.swift can share
-  // connection setup with batch reads.
   func ensureConnected() throws {
     if fanController == nil {
       let conn = try SMCConnection()
@@ -22,14 +20,6 @@ extension SMCFanHelper {
     }
   }
 
-  /// Reads multiple SMC keys in a single XPC round trip. See
-  /// `SMCFanHelperProtocol.smcReadKeys` for the reply array contract: three
-  /// arrays the same length as `keys`, one entry per requested key.
-  ///
-  /// Internal rather than public because this repo's lint configuration
-  /// enables both `extension_access_modifier` and its inverse, so no public
-  /// member can satisfy both inside an extension. `SMCFanHelper` keeps the
-  /// public protocol method and delegates here.
   func batchReadKeys(_ keys: [String], reply: ([Bool], [Float], [String]) -> Void) {
     var successes: [Bool] = []
     var values: [Float] = []
@@ -69,9 +59,7 @@ extension SMCFanHelper {
         successes.append(true)
         errors.append("")
       } catch {
-        // Deliberately not logged per key. The per-key reply already carries
-        // the reason, and per-key logging on this path is what produced
-        // 49,030 log lines an hour in the consuming agent.
+        // Return each error to the caller and log one failure count for the batch.
         failedCount += 1
         successes.append(false)
         values.append(0)

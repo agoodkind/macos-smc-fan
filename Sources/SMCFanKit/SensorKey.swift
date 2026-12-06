@@ -224,8 +224,7 @@ public enum SensorCatalog {
     SensorKey(key: "Tg1g", name: "GPU 8", group: .gpu, type: .temperature),
   ]
 
-  /// All platform-specific sensor arrays keyed by hw.model prefix.
-  /// The detection logic tries platform-specific keys first, then cross-platform.
+  /// The result lists sensor keys for the current Mac model first, then the cross-platform keys.
   public static func keysForCurrentHardware() -> [SensorKey] {
     let model = hardwareModel()
     let platformKeys: [SensorKey]

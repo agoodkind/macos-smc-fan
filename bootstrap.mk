@@ -1,11 +1,5 @@
-# bootstrap.mk fetches swift.mk into .make/ and includes it. swift.mk fetches its
-# own helper scripts, the shared lint/format/periphery/osv configs, and the
-# selected modules, so this stub is the only file a consumer commits and it
-# rarely changes. Consumer Makefiles set their project commands and
-# SWIFT_MK_MODULES, then include this file.
-#
-# Embedded shell runs under bash (not make's default $(shell) sh) so the body can
-# follow the repo shell rules: set -euo pipefail, [[ ]], and full if/then/fi.
+# Set project commands and SWIFT_MK_MODULES before including this file.
+# The bootstrap fetches swift.mk, which loads the shared tools and selected modules.
 
 SWIFT_MK_DEV_DIR ?=
 SWIFT_MK := .make/swift.mk
@@ -13,12 +7,8 @@ SWIFT_MK_BASE_URL ?= https://raw.githubusercontent.com/agoodkind/swift-makefile/
 SWIFT_MK_API_REPO ?= agoodkind/swift-makefile
 SWIFT_MK_API_REF ?= main
 
-# Fetch one file from the local swift-makefile checkout (SWIFT_MK_DEV_DIR) or from
-# GitHub. Used only to obtain swift.mk; swift.mk fetches everything else itself.
-# Expanded into an outer bash -c so quoting stays make-variable substitution plus
-# shell $$ escapes. Each failed source logs once, then the next source runs.
-# Success must fall through (no exit 0): the caller is `bash -c '... && $(call) &&
-# printf ok'`, so an early exit would skip the ok token make checks for.
+# Try the local checkout, then the GitHub API, then the raw URL.
+# Return to the caller on success. The caller prints the token that Make checks.
 define _swift_mk_fetch
 	set -euo pipefail; \
 	tmp_file=$$(mktemp "$(2).tmp.XXXXXX"); \
@@ -58,15 +48,9 @@ define _swift_mk_fetch
 	fi
 endef
 
-# Print the trace header before any other work. This is a minimal self-contained
-# core: adopt an inherited TRACEPARENT (any well-formed one, normalized to flags
-# 01), then the canonical TRACE_ID/SPAN_ID pair, then the SWIFT_MK_TRACE_ID/
-# SWIFT_MK_SPAN_ID aliases, or mint a fresh id, so the consumer bootstrap needs no
-# fetch and works offline. The full trace logic (same precedence plus stricter
-# W3C validation) lives once in scripts/swift-mk-trace.sh, which swift.mk runs for
-# the engine build. Wrapped in a define so make treats the shell body literally,
-# not as make comments/parens. The log directory is absolutized so the header is
-# usable from any cwd.
+# Initialize tracing before fetching swift.mk, including during offline builds.
+# Prefer TRACEPARENT, then TRACE_ID and SPAN_ID, then their SWIFT_MK aliases.
+# Generate IDs if none of those pairs passes validation.
 define swift_mk_trace_min
 $(shell /usr/bin/env bash -c 'set -euo pipefail; \
 	log_dir=".make/logs"; \

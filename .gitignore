@@ -13,16 +13,16 @@ DerivedData/
 Package.resolved
 .DS_Store
 
-# Local configuration (developer-specific)
+# Ignore developer-specific configuration.
 App/Config/local.xcconfig
 Config/local.xcconfig
 
-# Editors (personal / machine-specific; use `git add -f` to share team defaults)
+# Use git add -f to share team editor settings.
 .vscode/
 .idea/
 *.code-workspace
 
-# swift-mk scratch (fetched modules, built binary, logs)
+# Ignore tools and logs that swift-mk generates.
 .make/
 .config/mise/conf.d/swift-mk.toml
 

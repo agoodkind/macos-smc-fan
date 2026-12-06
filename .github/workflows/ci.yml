@@ -11,30 +11,20 @@ concurrency:
 permissions:
   contents: read
   actions: read
-  # The engine's Verify job publishes one check run per stage; a called workflow
-  # cannot hold a permission the caller withheld.
+  # Verify needs write access to publish a check for each stage.
   checks: write
 
 jobs:
-  # The caller job id is the middle segment of every reusable-workflow status
-  # check name (`CI / swift / build`).
+  # Renaming this job changes the required check CI / swift / build.
   swift:
     uses: agoodkind/swift-makefile/.github/workflows/_ci.yml@main
     with:
       fetch-depth: "0"
-      # The privileged LaunchDaemon helper requires a real Developer ID
-      # signature to register via SMAppService, so CI signs like release does.
+      # CI signs the helper with the Developer ID identity used for release.
       import-signing-cert: true
-      # The identity and team come from repository variables, so rotating a
-      # certificate or moving teams is one settings edit rather than a commit in
-      # every repository. Each certificate keeps its own variable because a
-      # release signs Developer ID while an unregistered CI runner signs Apple
-      # Distribution, and one shared slot for both was a defect once already.
       signing-identity-name: ${{ vars.APPLE_DEVELOPER_ID_IDENTITY }}
       apple-team-id: ${{ vars.APPLE_TEAM_ID }}
-      # Run the signed release stages inside Verify on the machine whose
-      # compilation cache the verify build just filled, so a pull request takes
-      # one macOS slot for the whole signed pipeline instead of two.
+      # Run release checks on the same runner to reuse the Verify build cache.
       release-dry-run: true
       notarize-pattern: "*.zip"
     secrets: inherit

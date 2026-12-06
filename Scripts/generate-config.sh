@@ -1,6 +1,5 @@
 #!/bin/bash
-# Generates Config.generated.swift and plist files from xcconfig build settings.
-# All xcconfig variables are available as environment variables during build phases.
+# Expand template variables using the Xcode build environment.
 set -euo pipefail
 
 GENERATED_DIR="${DERIVED_FILE_DIR}/Generated"
@@ -8,12 +7,11 @@ TEMPLATES_DIR="${SRCROOT}/Templates"
 
 mkdir -p "${GENERATED_DIR}"
 
-# Resolve git build info
 GIT_COMMIT=$(git -C "${SRCROOT}" rev-parse --short HEAD 2>/dev/null || echo "unknown")
 GIT_VERSION=$(git -C "${SRCROOT}" describe --tags --always --dirty 2>/dev/null || echo "dev")
 GIT_DIRTY=$(git -C "${SRCROOT}" diff --quiet 2>/dev/null && echo "false" || echo "true")
 
-# Process all templates, flattening subdirectory structure into Generated/
+# Xcode expects all generated files in the same directory.
 find "${TEMPLATES_DIR}" -name '*.template' | while read -r template; do
   filename=$(basename "${template}" .template)
   sed \
