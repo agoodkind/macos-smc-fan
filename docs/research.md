@@ -75,7 +75,7 @@ Testing on the examined M4 machine suggests that fan mode writes are blocked by 
 
 #### M5 Generation
 
-Testing on M5 (`Mac17,7`, macOS 26.4.1) revealed two changes from the tested M4 machine:
+Testing on M5 (`Mac17,7`, macOS 26.4.1) revealed changes from the tested M4 machine:
 
 - **Mode key casing changed**: The fan mode key is `F%dmd` (lowercase `m`) rather than `F%dMd` (uppercase `M`). The `readKeyInfo` command returns `SmcNotFound` (`0x84`) for the uppercase variant. Implementations must probe both casings at runtime.
 - **Ftst key absent**: On the tested M5 machine, the `Ftst` (Force Test) diagnostic key does not exist. `readKeyInfo` returns `SmcNotFound` (`0x84`). Direct writes to `F%dmd=1` succeed immediately without any unlock sequence.
