@@ -10,8 +10,6 @@ import Foundation
 
 // MARK: - SMC Data Format Conversions
 
-/// Use these conversions to read or write numeric SMC key values.
-///
 /// SMC integers (`ui8`, `ui16`, `ui32`) and fixed-point types (`fpe2`, `sp78`) use big-endian
 /// byte order on Intel and Apple silicon. Linux's `applesmc` uses `be32_to_cpu`, as does Asahi
 /// Linux's `macsmc` for `#KEY`. VirtualSMC uses `OSSwapHostToBigInt` for these conversions.

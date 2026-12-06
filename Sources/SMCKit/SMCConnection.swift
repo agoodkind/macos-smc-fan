@@ -14,7 +14,6 @@ private let log = AppLog.make(category: "SMCConnection")
 
 // MARK: - SMC Interface
 
-/// This class opens an IOKit connection to Apple's System Management Controller (SMC).
 public final class SMCConnection: @unchecked Sendable {
 
   private let connection: io_connect_t
@@ -69,7 +68,6 @@ public final class SMCConnection: @unchecked Sendable {
 
   // MARK: Public Interface
 
-  /// Read raw bytes from an SMC key.
   public func readKey(_ key: String) throws -> (bytes: [UInt8], size: UInt32) {
     let (param, output) = try fetchKeyInfo(key)
 
@@ -92,7 +90,6 @@ public final class SMCConnection: @unchecked Sendable {
     return (bytes, dataSize)
   }
 
-  /// Write raw bytes to an SMC key.
   public func writeKey(_ key: String, bytes: [UInt8]) throws {
     let preview = bytes.prefix(4).map { String(format: "0x%02x", $0) }.joined(separator: " ")
     log.debug("smc.write key=\(key, privacy: .public) bytes=[\(preview, privacy: .public)]")
@@ -162,7 +159,6 @@ public final class SMCConnection: @unchecked Sendable {
 
   // MARK: Public Helpers
 
-  /// Fetch key information and return both request and response parameters.
   public func fetchKeyInfo(
     _ key: String
   ) throws -> (param: SMCParamStruct, output: SMCParamStruct) {
@@ -190,7 +186,6 @@ public final class SMCConnection: @unchecked Sendable {
     return (param, output)
   }
 
-  /// Send input parameters to AppleSMC and return its output.
   public func callSMC(input: SMCParamStruct) throws -> SMCParamStruct {
     var inp = SMCParamStruct()
     withUnsafeMutableBytes(of: &inp) { rawBuffer in

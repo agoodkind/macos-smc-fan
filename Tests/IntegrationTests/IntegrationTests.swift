@@ -17,7 +17,6 @@ final class IntegrationTests: XCTestCase {
   private var helperConnection: NSXPCConnection?
   private var hw: HardwareExpectations?
 
-  /// `setUpWithError` loads model expectations before running a test or skips unsupported hardware.
   private var expectations: HardwareExpectations {
     guard let hw else {
       preconditionFailure("hw not set; setUpWithError must run before tests")
@@ -1052,7 +1051,6 @@ final class IntegrationTests: XCTestCase {
 
   private static var cliPath: String {
     let fileURL = URL(fileURLWithPath: #filePath)
-    // From this source file, traverse IntegrationTests and Tests to find Products at repository root.
     let repoRoot =
       fileURL
       .deletingLastPathComponent()

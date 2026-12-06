@@ -31,7 +31,6 @@ public struct FanOwnerState: Sendable {
   }
 }
 
-/// Each row identifies a fan's owner and reports its claim age in seconds.
 public struct FanOwnershipSnapshotRow: Sendable {
   public let fanIndex: UInt
   public let clientName: String
@@ -79,7 +78,6 @@ public final class FanArbitrator: @unchecked Sendable {
     self.lock.unlock()
   }
 
-  /// Remove a disconnected client's name and release its fans.
   public func cleanupClient(id: ObjectIdentifier) {
     self.lock.lock()
     let name = self.clientNames.removeValue(forKey: id) ?? "<unknown>"
@@ -137,7 +135,6 @@ public final class FanArbitrator: @unchecked Sendable {
     return .accepted(clientName: clientName)
   }
 
-  /// Return a diagnostic snapshot of fans with owner records, sorted by fan index.
   public func getOwnershipSnapshot(now: Date = Date()) -> [FanOwnershipSnapshotRow] {
     self.lock.lock()
     let snapshot = self.fanOwners.map { fan, state in

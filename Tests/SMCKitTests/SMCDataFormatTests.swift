@@ -11,7 +11,6 @@ import XCTest
 
 @testable import SMCKit
 
-/// Exercise `SMCDataFormat` with byte buffers, without opening an SMC hardware connection.
 final class SMCDataFormatTests: XCTestCase {
 
   // MARK: - Apple Silicon Float Format (IEEE 754, little-endian)

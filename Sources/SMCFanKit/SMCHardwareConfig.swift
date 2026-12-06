@@ -14,15 +14,12 @@ private let log = AppLog.make(category: "FanControl")
 
 // MARK: - Hardware Configuration
 
-/// Use runtime detection or supply explicit values for a hardware-specific SMC key configuration.
 public struct SMCHardwareConfig {
   /// Hardware can expose `F%dmd` or `F%dMd` as its fan mode key format.
   public let modeKeyFormat: String
 
-  /// This flag indicates whether hardware exposes `Ftst` (force test).
   public let ftstAvailable: Bool
 
-  /// Initialize with explicit values.
   public init(modeKeyFormat: String, ftstAvailable: Bool) {
     self.modeKeyFormat = modeKeyFormat
     self.ftstAvailable = ftstAvailable

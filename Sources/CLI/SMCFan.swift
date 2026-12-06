@@ -13,7 +13,6 @@ import SMCFanProtocol
 private let log = AppLog.make(category: "XPCClient")
 
 private let usageErrorExitCode: Int32 = 2
-/// `set` requires a fan index and an RPM target.
 private let setCommandArgumentCount = 2
 
 /// Parsed CLI invocation: a command, its positional arguments, and the

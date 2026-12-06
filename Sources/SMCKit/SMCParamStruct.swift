@@ -8,7 +8,6 @@
 
 import Foundation
 
-/// Diagnostics use this radix to print SMC codes in hexadecimal.
 private let hexRadix = 16
 
 // MARK: - SMC Command
@@ -24,7 +23,6 @@ public enum SMCCommand: UInt8 {
 
 // MARK: - SMC Error
 
-/// SMC operations can throw these errors.
 public enum SMCError: LocalizedError, Sendable {
   case connectionFailed
   case firmware(SMCResultCode)
@@ -105,7 +103,6 @@ public struct SMCParamStruct {
     public var release: UInt16 = 0
 
     public init() {
-      // Fields use their declared default values.
     }
   }
 
@@ -117,7 +114,6 @@ public struct SMCParamStruct {
     public var memPLimit: UInt32 = 0
 
     public init() {
-      // Fields use their declared default values.
     }
   }
 
@@ -127,7 +123,6 @@ public struct SMCParamStruct {
     public var dataAttributes: UInt8 = 0
 
     public init() {
-      // Fields use their declared default values.
     }
   }
 
@@ -146,6 +141,5 @@ public struct SMCParamStruct {
   )
 
   public init() {
-    // Fields use their declared default values.
   }
 }

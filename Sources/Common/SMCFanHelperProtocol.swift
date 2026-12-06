@@ -10,7 +10,6 @@ import Foundation
 
 // MARK: - Types
 
-/// Reports a fan's measured speed, target, limits, and mode.
 public struct FanInfo: Sendable {
   public let actualRPM: Float
   public let targetRPM: Float
@@ -100,13 +99,10 @@ public enum SMCFanPriority {
 /// XPC replies use primitive types and arrays that `NSXPCConnection` can encode without a custom coder.
 /// Write replies include a `preempted` flag to distinguish a priority conflict from an SMC failure.
 @objc public protocol SMCFanHelperProtocol: SMCFanHelperIdentityProtocol {
-  /// Open an SMC connection for helper requests.
   func smcOpen(reply: @escaping @Sendable (Bool, String?) -> Void)
 
-  /// Release an open helper connection to SMC.
   func smcClose(reply: @escaping @Sendable (Bool, String?) -> Void)
 
-  /// Read a single SMC key.
   func smcReadKey(
     _ key: String,
     reply: @escaping @Sendable (Bool, Float, String?) -> Void
@@ -120,20 +116,16 @@ public enum SMCFanPriority {
     reply: @escaping @Sendable ([Bool], [Float], [String]) -> Void
   )
 
-  /// Write a value to an SMC key.
   func smcWriteKey(
     _ key: String,
     value: Float,
     reply: @escaping @Sendable (Bool, String?) -> Void
   )
 
-  /// Read how many fans this system has.
   func smcGetFanCount(
     reply: @escaping @Sendable (Bool, UInt, String?) -> Void
   )
 
-  /// Each reply contains success, actual RPM, target RPM, minimum RPM, maximum RPM,
-  /// manual mode, and an optional error, in that order.
   func smcGetFanInfo(
     _ fanIndex: UInt,
     reply:
@@ -165,7 +157,6 @@ public enum SMCFanPriority {
     reply: @escaping @Sendable (Bool, Bool, String?) -> Void
   )
 
-  /// Enumerate all SMC keys.
   func smcEnumerateKeys(
     reply: @escaping @Sendable ([String]) -> Void
   )
@@ -184,7 +175,6 @@ public enum SMCFanPriority {
   )
 }
 
-/// A client can implement this protocol to receive daemon log messages.
 @objc public protocol SMCFanClientProtocol {
   func logMessage(_ message: String)
 }

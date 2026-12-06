@@ -10,7 +10,6 @@ import Foundation
 
 // MARK: - Fan Key Constants
 
-/// Use these keys to read fan speeds and set fan targets and modes.
 public enum SMCFanKey {
   public static let count = "FNum"
   public static let actual = "F%dAc"
@@ -23,11 +22,7 @@ public enum SMCFanKey {
   public static let modeLower = "F%dmd"
   public static let modeUpper = "F%dMd"
 
-  /// Format a fan key template with a zero-based fan index.
-  /// - Parameters:
-  ///   - template: A key template such as `F%dAc`.
-  ///   - fan: A zero-based fan index.
-  /// - Returns: A formatted key such as `F0Ac` for fan 0.
+  /// Fan indices start at zero. For example, `F%dAc` becomes `F0Ac` for fan 0.
   public static func key(_ template: String, fan: Int) -> String {
     String(format: template, fan)
   }

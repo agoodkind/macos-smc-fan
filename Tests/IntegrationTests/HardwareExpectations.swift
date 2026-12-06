@@ -108,7 +108,6 @@ enum AutoModeTargetBehavior: Codable, Sendable {
 
 extension HardwareExpectations {
 
-  /// Return nil if this model lacks a fixture or setup cannot read or decode its contents.
   static func detect() -> HardwareExpectations? {
     let model = currentModel
     let fixturesDir = URL(fileURLWithPath: #filePath)
