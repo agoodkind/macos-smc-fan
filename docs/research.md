@@ -67,7 +67,7 @@ Further research is needed to determine the changes between M1 and M2 SMC archit
 
 #### M3 Generation
 
-M3 remains an open point in this research. The decompiled code and follow-up notes suggest it may share parts of the M4 thermal-management path, but this has not been verified on M3 hardware.
+The decompiled code and follow-up notes suggest M3 may share parts of the M4 thermal-management path, but this has not been verified on M3 hardware.
 
 #### M4 Generation
 
@@ -410,7 +410,7 @@ The following claims require additional verification, and the methodologies used
 | -------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | M1                   | **Tested**   | Direct writes to `F%dMd=1` are confirmed to work on the tested M1 machine without the `Ftst` unlock.                                                                                                                                              |
 | M2                   | **Untested** | M2 remains an open point in this research.                                                                                                                                                                                                        |
-| M3                   | **Untested** | M3 remains an open point in this research.                                                                                                                                                                                                        |
+| M3                   | **Tested**   | Manual fan control required `Ftst=1`.                                                                                                                                                                                                             |
 | M4                   | **Tested**   | The tested M4 machine uses the uppercase `F%dMd` form, exposes `Ftst`, and appears to require the unlock path when direct mode writes are blocked.                                                                                                |
 | M5 (`Mac17,7`)       | **Tested**   | The tested M5 machine uses the lowercase `F%dmd` form, does not expose `Ftst`, and appears to accept direct manual-mode writes. Below-min targets appear to clamp to the reported minimum, and auto-mode target behavior needs clearer retesting. |
 | T2 (Intel)           | **Untested** | Mode 2 behavior is referenced in prior work but not verified here.                                                                                                                                                                                |
