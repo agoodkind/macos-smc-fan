@@ -141,7 +141,7 @@ Through disassembly of `thermalmonitord` and `AppleSMC.kext`, several key archit
 
 Prior work established the basic SMC key schema from the Linux kernel `applesmc` driver [^9]: `F0Md` for fan mode, `F0Tg` for target RPM, and `Ftst` for force/test state [^7][^8]. These keys were accessible via standard `IOKit` calls on earlier hardware.
 
-Initial attempts to write `F0Md` on M4 hardware returned `0xe00002c2` (`kIOReturnBadArgument`). Investigation focused on code signing and permission combinations. This proved to be a dead end: Developer ID code signing is required (see [Privilege Requirements](#privilege-requirements)).
+Initial attempts to write `F0Md` on M4 hardware returned `0xe00002c2` (`kIOReturnBadArgument`). Investigation focused on code signing and permission combinations. The need for root privileges led us to create a privileged helper daemon. Developer ID code signing is required to install it with `SMJobBless` (see [Privilege Requirements](#privilege-requirements)).
 
 System-level tracing using `dtrace` on `thermalmonitord` and `AppleSMC` kernel extension revealed the actual blocker. Reading `F0Md` returned `3` (system mode). Writes to change it failed with `0x82` (`kSMCBadCommand`), a firmware-level rejection. The `thermalmonitord` daemon enforced mode 3, preventing direct mode changes.
 
