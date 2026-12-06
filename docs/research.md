@@ -175,7 +175,7 @@ However, `thermalmonitord` reclaimed control within seconds of the controlling p
 
 This behavior indicated the requirement for a **persistent helper daemon**. The daemon must:
 
-- Maintain an active `IOKit` connection to `AppleSMC`
+- Maintain an active `IOKit` connection to `AppleSMC` while retrying `F0Md=1`
 - Keep `Ftst=1` state active when using the `Ftst` unlock
 - Respond to fan control requests via IPC
 
