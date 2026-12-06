@@ -397,7 +397,7 @@ Manual control requirements for the tested models are:
 | M1 | Tested | No |
 | M2 | Untested | Unknown |
 | M3 | Tested | Yes |
-| M4 | Tested | No |
+| M4 | Tested | Only when the direct mode write fails |
 | M5 | Tested | No |
 
 ## Further Testing & Research
