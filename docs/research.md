@@ -183,7 +183,7 @@ The `smcfan` command-line tool communicates with a privileged helper via XPC to 
 
 ### Implementation
 
-The project is implemented entirely in **Swift**. Low-level SMC communication (`IOKit` calls, struct layout, data format conversion) lives in the `SMCKit` library. Fan control logic (key constants, hardware detection, mode management) lives in `SMCFanKit`. The privileged helper daemon, CLI, and installer consume these libraries via `XPC`.
+The project is implemented entirely in **Swift**. Low-level SMC communication (`IOKit` calls, struct layout, data format conversion) lives in the `SMCKit` library. Fan control logic (key constants, hardware detection, mode management) lives in `SMCFanKit`. The privileged helper daemon consumes these libraries directly, and the CLI communicates with the helper via `XPC`.
 
 #### Fan Control Unlock Logic
 
