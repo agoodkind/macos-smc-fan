@@ -17,7 +17,8 @@ private let usageErrorExitCode: Int32 = 2
 /// The `set` command requires a fan index and an RPM target.
 private let setCommandArgumentCount = 2
 
-/// Interactive CLI writes default to high priority and can preempt lower priority clients.
+/// Stores a parsed command, its positional arguments, and write priority.
+/// Interactive CLI writes default to high priority and can preempt lower priority clients, including daemons.
 struct CLIInvocation {
   var command: String?
   var positional: [String] = []

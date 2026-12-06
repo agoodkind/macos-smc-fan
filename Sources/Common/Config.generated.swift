@@ -5,7 +5,8 @@
 //  Created by Alexander Goodkind <alex@goodkind.io> on 2026-01-18.
 //  Copyright © 2026, all rights reserved.
 //
-// SwiftPM uses these defaults. Xcode compiles a separate copy with its build settings.
+// SwiftPM uses these committed defaults. Xcode compiles a separate copy
+// that Scripts/generate-config.sh generates from xcconfig build settings.
 
 public let generatedHelperBundleID = "io.goodkind.smcfanhelper"
 public let generatedMarketingVersion = "dev"
