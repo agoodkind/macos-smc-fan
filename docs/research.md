@@ -2,8 +2,7 @@
 
 This document holds the deeper research narrative behind the project. [README.md](../README.md) covers project structure and quick start.
 
-TODO: rewrite this into the testing section or link to testing. remove backticks.
-Currently integration test results live in `[testing.md](testing.md)`. Hardware-specific expectations consumed by integration tests live as plists in `[../Tests/IntegrationTests/Fixtures](../Tests/IntegrationTests/Fixtures)`, with the schema defined by `[../Tests/IntegrationTests/HardwareExpectations.swift](../Tests/IntegrationTests/HardwareExpectations.swift)`.
+Currently integration test results live in [testing.md](testing.md). Hardware-specific expectations consumed by integration tests live as plists in [../Tests/IntegrationTests/Fixtures](../Tests/IntegrationTests/Fixtures), with the schema defined by [../Tests/IntegrationTests/HardwareExpectations.swift](../Tests/IntegrationTests/HardwareExpectations.swift).
 
 ## Methodology
 
@@ -14,7 +13,7 @@ This project documents the analysis of Apple Silicon's thermal management system
 - **IDA Pro (Hex-Rays Decompiler)**: Used to decompile `AppleSMC.kext` (kernel extension, ~801 functions) and `thermalmonitord` (userspace daemon, ~775 functions) from their stripped arm64e binaries into pseudocode
 - **dtrace**: Runtime tracing of SMC operations and daemon behavior to correlate static analysis with actual execution paths
 - **LLMs**: Applied to analyze tens of thousands of lines of decompiled pseudocode, identify patterns in SMC key handling, and cross-reference function behaviors across binaries
-- **Test Hardware**: iMac (Retina 5K, 27-inch, 2019, Intel), MacBook Pro (16-inch, M1 Pro, 2021, Apple Silicon), MacBook Pro (14-inch, M4, 2024, Apple Silicon), and MacBook Pro (M5, Apple Silicon). Model identifiers include `iMac19,1`, `MacBookPro18,1`, `Mac16,6`, and `Mac17,7`. It is not yet clear whether `Max`, `Pro`, or base variants materially change the behavior described here.
+- **Test Hardware**: iMac (Retina 5K, 27-inch, 2019, Intel), MacBook Pro (16-inch, M1 Pro, 2021, Apple Silicon), MacBook Pro (14-inch, M3 Pro, 36 GB, Apple Silicon), MacBook Pro (14-inch, M4, 2024, Apple Silicon), and MacBook Pro (M5, Apple Silicon). Model identifiers include `iMac19,1`, `MacBookPro18,1`, `Mac15,6`, `Mac16,6`, and `Mac17,7`. It is not yet clear whether `Max`, `Pro`, or base variants materially change the behavior described here.
 
 ### Approach
 
@@ -40,9 +39,9 @@ This hybrid approach (traditional binary analysis tools combined with LLM analys
 
 - **SMC (System Management Controller)**: A microcontroller (Legacy/T2) or integrated firmware component (Apple Silicon) that manages low-level hardware: thermal sensors, fan speeds, power states, and other system functions [^7]. On legacy hardware, it's discrete; on Apple Silicon, it's part of the SoC.
 - **SoC (System-on-Chip)**: Apple Silicon (M1-M5+) integrates CPU, GPU, Neural Engine, memory controllers, and management components into a single chip, unlike earlier Macs which had separate components. See Apple's documentation on boot security for more on SoC architecture [^3].
-- `**RTKit`**: Apple's embedded firmware backend that manages the integrated SMC on Apple Silicon [^6], replacing the older ACPI-based interface used previously.
+- **RTKit**: Apple's embedded firmware backend that manages the integrated SMC on Apple Silicon [^6], replacing the older ACPI-based interface used previously.
 - **Daemon**: A background system process (e.g., `thermalmonitord`) that runs with elevated privileges and coordinates system behavior. It monitors thermal pressure [^1] and publishes state changes [^2].
-- `**IOKit`**: Apple's macOS kernel framework for communicating with hardware devices from userspace. It provides a structured way to discover, access, and control device drivers without requiring kernel code. In this project, `IOKit` is used to open a connection to the `AppleSMC` driver and issue read/write commands to SMC keys [^13].
+- **IOKit**: Apple's macOS kernel framework for communicating with hardware devices from userspace. It provides a structured way to discover, access, and control device drivers without requiring kernel code. In this project, `IOKit` is used to open a connection to the `AppleSMC` driver and issue read/write commands to SMC keys [^13].
 
 ### Evolution of macOS SMC-based Fan Control
 
@@ -68,7 +67,7 @@ Further research is needed to determine the changes between M1 and M2 SMC archit
 
 #### M3 Generation
 
-M3 remains an open point in this research. The decompiled code and follow-up notes suggest it may share parts of the M4 thermal-management path, but this has not been verified on M3 hardware.
+The decompiled code and follow-up notes suggest M3 may share parts of the M4 thermal-management path, but that overlap has not been verified on M3 hardware.
 
 #### M4 Generation
 
@@ -76,10 +75,10 @@ Testing on the examined M4 machine suggests that fan mode writes are blocked by 
 
 #### M5 Generation
 
-Testing on M5 `Mac17,7`, macOS 26.4.1) revealed two changes from the tested M4 machine:
+Testing on M5 (`Mac17,7`, macOS 26.4.1) revealed changes from the tested M4 machine:
 
-- **Mode key casing changed**: The fan mode key is `F%dmd` (lowercase `m`) rather than `F%dMd` (uppercase `M`). The `readKeyInfo` command returns `SmcNotFound` `0x84`) for the uppercase variant. Implementations must probe both casings at runtime.
-- `**Ftst` key absent**: On the tested M5 machine, the `Ftst` (Force Test) diagnostic key does not exist. `readKeyInfo` returns `SmcNotFound` `0x84`). Direct writes to `F%dmd=1` succeed immediately without any unlock sequence.
+- **Mode key casing changed**: The fan mode key is `F%dmd` (lowercase `m`) rather than `F%dMd` (uppercase `M`). The `readKeyInfo` command returns `SmcNotFound` (`0x84`) for the uppercase variant. Implementations must probe both casings at runtime.
+- **Ftst key absent**: On the tested M5 machine, the `Ftst` (Force Test) diagnostic key does not exist. `readKeyInfo` returns `SmcNotFound` (`0x84`). Direct writes to `F%dmd=1` succeed immediately without any unlock sequence.
 - **No unlock sequence needed**: Fan mode can be set directly by writing `F%dmd=1`, then setting the target RPM via `F%dTg`. No `Ftst` toggle or retry loop is required.
 
 ## Research Findings
@@ -95,14 +94,14 @@ Prior research [^7][^8][^9] found the following keys, which were verified for Ap
 | `FNum`             | `uint8` | Number of fans                                                                                                                           |
 | `F%dAc`            | `float` | Actual RPM (read-only)                                                                                                                   |
 | `F%dTg`            | `float` | Target RPM (0 to any value; not bounded by min/max)                                                                                      |
-| `F%dMn`            | `float` | Recommended minimum RPM (guideline, not enforced)                                                                                        |
+| `F%dMn`            | `float` | Recommended minimum RPM (guideline, appears not always enforced)                                                                         |
 | `F%dMx`            | `float` | Recommended maximum RPM (guideline, not enforced)                                                                                        |
-| `F%dMd` or `F%dmd` | `uint8` | Mode `0=auto`, `1=manual`, `3=system`). Key casing varies: For example, uppercase on M4 Max, lowercase on M5 Max. Probe both at runtime. |
+| `F%dMd` or `F%dmd` | `uint8` | Mode (`0=auto`, `1=manual`, `3=system`). Key casing varies: For example, uppercase on M4 Max, lowercase on M5 Max. Probe both at runtime. |
 | `Ftst`             | `uint8` | Force/test flag. Absent on M5 Max.                                                                                                       |
 
 **Note on Min/Max Values**: The `F%dMn` and `F%dMx` keys report recommended operating ranges, not hard limits. Testing confirms:
 
-- Target can be set to 0 RPM (fan stops completely)
+- Target can be set to 0 RPM (fan can stop completely)
 - Target can be set below the reported minimum (fan will spin at achievable speed)
 - Target can be set above the reported maximum (fan will exceed reported max if physically capable)
 
@@ -130,19 +129,19 @@ Mode 3 is the default on Apple Silicon when `thermalmonitord` is managing system
 
 Through disassembly of `thermalmonitord` and `AppleSMC.kext`, several key architectural details were identified:
 
-1. `**RTKit` Abstraction**: On Apple Silicon, SMC keys like the mode key and `Ftst` are not hardcoded in userspace binaries. They are managed by the `RTKit` firmware embedded within the SoC [^6]. The `AppleSMC` kernel driver acts as a transparent bridge to this firmware.
+1. **RTKit Abstraction**: On Apple Silicon, SMC keys like the mode key and `Ftst` are not hardcoded in `thermalmonitord`. They are managed by the `RTKit` firmware embedded within the SoC [^6]. The `AppleSMC` kernel driver acts as a transparent bridge to this firmware.
 2. **Property-Based Control**: `thermalmonitord` does not write to SMC keys directly. Instead, it uses high-level Objective-C properties (via `IORegistryEntrySetCFProperty`) to communicate with hardware controllers like `AppleCLPC` (Closed Loop Power Controller) and `ApplePMGR` (Power Manager). It sets "ceilings" and "mitigations" rather than raw RPMs.
 3. **Mode 3 is a State, not a Command**: "System Mode" (`mode 3`) is not a command sent by the daemon. Rather, it is the state *reported* by the `RTKit` firmware when hardware controllers like `AppleCLPC` are in an active mitigation state. This explains why `thermalmonitord` does not need to "set" mode 3; its very operation causes the hardware to enter and report that state.
-4. `**Ftst` Unlock Mechanism**: Decompiled code analysis of `thermalmonitord` reveals the `Ftst=1` write inhibits the `LifetimeServoController` component from asserting thermal targets. Specifically, when `Ftst` is set, the controller's reclaim logic is suppressed, preventing it from sending die temperature targets to `AppleCLPC`. This allows manual fan mode to persist. The daemon's polling loop continues checking sensors but does not override fan settings while in this diagnostic state.
+4. **Ftst Unlock Mechanism**: Decompiled code analysis of `thermalmonitord` reveals the `Ftst=1` write inhibits the `LifetimeServoController` component from asserting thermal targets. Specifically, when `Ftst` is set, the controller's reclaim logic is suppressed, preventing it from sending die temperature targets to `AppleCLPC`. This allows manual fan mode to persist. The daemon's polling loop continues checking sensors but does not override fan settings while in this diagnostic state.
 5. **Model Detection**: The decompiled code includes board ID to configuration mapping that determines which thermal controller to use. M3/M4 models are identified by the `updateCPUFastDieTargetPMP` configuration flag, which enables `AppleDieTempController` instead of `AppleCLPC`. This allows implementations to programmatically detect hardware generation and adjust behavior accordingly.
 6. **Mode 2 (Legacy)**: While value `2` appears in older SMC tools (like `smcFanControl` [^8]) or community databases [^7] as a "manual override" or "forced" mode for T2-equipped Macs, no references to it were found in the Apple Silicon `thermalmonitord` or driver logic.
 7. **Read/Write Permission Model**: The permission asymmetry between reads and writes does not appear to originate at the `IOKit` connection level. Both operations use identical `IOServiceOpen` parameters (connection type `0`) and the same `IOConnectCallStructMethod` selector (`2`). The VirtualSMC SDK [^16] documents a per-key attribute byte that the SMC firmware evaluates independently for each operation. The Asahi Linux SMC documentation [^6] similarly describes per-key flags bytes across the ~1,400 SMC keys on Apple Silicon. This per-key model is consistent with our observation that any unprivileged process can read sensor data (temperatures, fan speeds, voltages), while writes to fan control keys require root. For implementations building on these libraries, this means `SMCKit` can be used directly by any application for read-only monitoring without a privileged helper. The helper daemon is only required for write operations performed through `SMCFanKit`.
 
 ### Discovery Process
 
-Prior work established the basic SMC key schema from the Linux kernel `applesmc` driver [^9]: `F0Md` for fan mode, `F0Tg` for target RPM, and `Ftst` for force/test state [^7][^8]. These keys were accessible via standard `IOKit` calls on earlier hardware but failed on Apple Silicon.
+Prior work established the basic SMC key schema from the Linux kernel `applesmc` driver [^9]: `F0Md` for fan mode, `F0Tg` for target RPM, and `Ftst` for force/test state [^7][^8]. These keys were accessible via standard `IOKit` calls on earlier hardware.
 
-Initial attempts to write `F0Md` on M4 hardware returned `0xe00002c2` (`kIOReturnNotPrivileged`). Investigation focused on code signing and permission combinations. This proved to be a dead end: Developer ID code signing is required (see [Privilege Requirements](#privilege-requirements)).
+Initial attempts to write `F0Md` on M4 hardware returned `0xe00002c2` (`kIOReturnBadArgument`). Investigation focused on code signing and permission combinations. The need for root privileges led us to create a privileged helper daemon. Developer ID code signing is required to install it with `SMJobBless` (see [Privilege Requirements](#privilege-requirements)).
 
 System-level tracing using `dtrace` on `thermalmonitord` and `AppleSMC` kernel extension revealed the actual blocker. Reading `F0Md` returned `3` (system mode). Writes to change it failed with `0x82` (`kSMCBadCommand`), a firmware-level rejection. The `thermalmonitord` daemon enforced mode 3, preventing direct mode changes.
 
@@ -160,7 +159,7 @@ The mechanism is timing-based. `thermalmonitord` monitors the `Ftst` state and t
 
 ### Privilege Requirements
 
-Direct SMC writes from userspace consistently failed with `kIOReturnNotPrivileged`. Testing determined that Developer ID code signing is required for `SMJobBless`. Self-signed certificates and those from free developer accounts are not supported; a paid Apple Developer Program membership is necessary to obtain a Developer ID certificate. Additionally, the primary requirement for writing restricted SMC keys is that the process must run as a **privileged helper daemon** (root).
+Direct SMC writes from unprivileged userspace consistently failed with `kIOReturnNotPrivileged`. Testing determined that Developer ID code signing is required for `SMJobBless`. Self-signed certificates and those from free developer accounts are not supported; a paid Apple Developer Program membership is necessary to obtain a Developer ID certificate. Additionally, the primary requirement for writing restricted SMC keys in the earlier M3 and M4 tests was that the process must run as a **privileged helper daemon** (root). On an M5 Max MacBook Pro running macOS 27.2.1, a root process could write without the helper.
 
 **Read vs. Write Asymmetry**: Testing indicates that SMC reads (command `5`) succeed from unprivileged user processes without code signing or root privileges. This behavior is consistent with observations across multiple independent implementations: SMCKit [^17] documents that reading temperatures and fan speeds requires no elevation, while writes require root; smc-fuzzer [^18] demonstrates read operations without `sudo` while noting "no value should be writable as a non-privileged user"; and Stats [^19] reads all SMC sensor data directly from its unprivileged app process, reserving its privileged helper exclusively for fan control writes. The restriction appears to be enforced at the SMC firmware level rather than the `IOKit` connection level: both reads and writes use the identical `IOServiceOpen(..., 0, &conn)` call and `IOConnectCallStructMethod` selector (`2`). The VirtualSMC SDK [^16] documents a per-key attribute byte where bit 7 (`0x80`) controls read access and bit 6 (`0x40`) controls write access, suggesting the firmware makes per-key permission decisions independent of the calling process's connection parameters.
 
@@ -176,19 +175,19 @@ However, `thermalmonitord` reclaimed control within seconds of the controlling p
 
 This behavior indicated the requirement for a **persistent helper daemon**. The daemon must:
 
-- Maintain an active `IOKit` connection to `AppleSMC`
-- Keep `Ftst=1` state active
+- Maintain an active `IOKit` connection to `AppleSMC` while retrying `F0Md=1`
+- Keep `Ftst=1` state active when using the `Ftst` unlock
 - Respond to fan control requests via IPC
 
-The architecture follows Apple's `SMJobBless` pattern [^4]: a privileged helper installed to `/Library/PrivilegedHelperTools/` communicates with the CLI via XPC.
+The `smcfan` command-line tool communicates with a privileged helper via XPC to set fan modes and target speeds. On macOS 13 and later, we register the helper with `SMAppService` [^20]. On earlier versions, we follow Apple’s `SMJobBless` pattern [^4] to install the helper in `/Library/PrivilegedHelperTools/`.
 
 ### Implementation
 
-The project is implemented entirely in **Swift**. Low-level SMC communication (`IOKit` calls, struct layout, data format conversion) lives in the `SMCKit` library. Fan control logic (key constants, hardware detection, mode management) lives in `SMCFanKit`. The privileged helper daemon, CLI, and installer consume these libraries via `XPC`.
+The project is implemented entirely in **Swift**. Low-level SMC communication (`IOKit` calls, struct layout, data format conversion) lives in the `SMCKit` library. Fan control logic (key constants, hardware detection, mode management) lives in `SMCFanKit`. The privileged helper daemon consumes these libraries directly, and the CLI communicates with the helper via `XPC`.
 
 #### Fan Control Unlock Logic
 
-The unlock sequence is implemented in `FanController.unlockFanControlSync()` (see [`Sources/SMCFanKit/FanControl.swift`](../Sources/SMCFanKit/FanControl.swift)). It uses a 100ms retry interval and a 10 second timeout to wait for `thermalmonitord` to yield control after the `Ftst=1` toggle.
+The unlock sequence is implemented in `FanController.unlockFanControlSync()` (see [Sources/SMCFanKit/FanController.swift](../Sources/SMCFanKit/FanController.swift)). It uses a 100ms retry interval and a 10 second timeout to wait for `thermalmonitord` to yield control after the `Ftst=1` toggle.
 
 **Mechanism Details**: Analysis of the decompiled `thermalmonitord` binary reveals that `Ftst=1` inhibits the daemon's `LifetimeServoController` from sending temperature targets to `AppleCLPC` (Closed Loop Power Controller). The daemon's main polling loop continues running but its reclaim logic is suppressed while `Ftst` remains set. The unlock succeeds because `AppleCLPC` checks the `Ftst` flag in firmware before enforcing Mode 3.
 
@@ -203,7 +202,7 @@ The unlock sequence is implemented in `FanController.unlockFanControlSync()` (se
 
 **Sleep/Wake Behavior:**
 
-- The SMC firmware (`RTKit`) automatically resets `Ftst` to `0` during sleep state transitions. Analysis of `thermalmonitord`'s decompiled sleep handler shows the daemon does not explicitly reset `Ftst`. The firmware performs this reset independently.
+- The SMC firmware (`RTKit`) may reset `Ftst` to `0` during sleep state transitions. Analysis of `thermalmonitord`'s decompiled sleep handler shows the daemon does not explicitly reset `Ftst`.
 - Manual fan control is lost on wake and must be re-established. Runtime testing confirms that re-executing the unlock sequence after wake restores control.
 - Implementations should monitor system sleep/wake notifications to handle this reset behavior.
 
@@ -226,7 +225,7 @@ Commands:
 - `5` - Read value
 - `6` - Write value
 
-**Access Control**: All three commands use the same `IOKit` call path (`IOServiceOpen` with connection type `0`, `IOConnectCallStructMethod` with selector `2`). The permission difference between reads and writes appears to be enforced by the SMC firmware's per-key attribute system rather than by `IOKit` connection parameters. The VirtualSMC SDK [^16] documents that each SMC key carries an attribute byte: bit 7 (`0x80`) grants read access, bit 6 (`0x40`) grants write access, and bit 0 (`0x01`) marks private write (requiring elevated privileges). Most sensor keys (temperatures, fan speeds) carry attribute `0x80` (read-only) or `0x90` (read + function), while fan control keys carry `0xC0` or `0xC1` (read + write, sometimes private write). Command `5` (read) to a key with bit 7 set succeeds from any user process. Command `6` (write) to a restricted key returns `kIOReturnNotPrivileged` (`0xe00002c2`) unless the calling process runs as root.
+**Access Control**: All three commands use the same `IOKit` call path (`IOServiceOpen` with connection type `0`, `IOConnectCallStructMethod` with selector `2`). The permission difference between reads and writes appears to be enforced by the SMC firmware's per-key attribute system rather than by `IOKit` connection parameters. The `AppleSMC` driver also checks the caller's write privileges in `AppleSMCClient::check_specific_entitlements` before forwarding the request to the SMC. The VirtualSMC SDK [^16] documents that each SMC key carries an attribute byte: bit 7 (`0x80`) grants read access, bit 6 (`0x40`) grants write access, and bit 0 (`0x01`) marks private write (requiring elevated privileges). Most sensor keys (temperatures, fan speeds) carry attribute `0x80` (read-only) or `0x90` (read + function), while fan control keys carry `0xC0` or `0xC1` (read + write, sometimes private write). Command `5` (read) to a key with bit 7 set succeeds from any user process. Command `6` (write) to a restricted key returns `kIOReturnNotPrivileged` (`0xe00002c1`) unless the calling process runs as root.
 
 ### thermalmonitord (Apple Silicon)
 
@@ -252,7 +251,7 @@ Observed reclaim behavior and persistence requirements are summarized in [Daemon
 
 | Code         | Name                     | Description                                                       |
 | ------------ | ------------------------ | ----------------------------------------------------------------- |
-| `0xe00002c2` | `kIOReturnNotPrivileged` | Operation requires root privileges (use privileged helper daemon) |
+| `0xe00002c1` | `kIOReturnNotPrivileged` | Operation requires root privileges (use privileged helper daemon) |
 
 **SMC Errors (returned in `result` field):**
 
@@ -297,21 +296,21 @@ typedef struct {
 
 ### Swift Layout
 
-The same 80-byte structure is expressed in Swift as `SMCParamStruct` in [`Sources/SMCKit/SMCTypes.swift`](../Sources/SMCKit/SMCTypes.swift). The Swift definition mirrors the C layout above, with nested types for `Version`, `PLimitData`, and `KeyInfo`:
+The same 80-byte structure is expressed in Swift as `SMCParamStruct` in [Sources/SMCKit/SMCParamStruct.swift](../Sources/SMCKit/SMCParamStruct.swift). The Swift definition uses nested types for `Version`, `PLimitData`, and `KeyInfo`:
 
 ```swift
 public struct SMCParamStruct {
     public typealias Bytes32 = (UInt8, UInt8, UInt8, UInt8, /* ...32 bytes... */)
 
-    public struct Version {     /* 4 bytes: major, minor, build, reserved + UInt16 release */ }
+    public struct Version {     /* 6 bytes: major, minor, build, reserved + UInt16 release */ }
     public struct PLimitData {  /* 16 bytes: version, length, cpuPLimit, gpuPLimit, memPLimit */ }
     public struct KeyInfo {     /* dataSize, dataType, dataAttributes (size=9, stride=12) */ }
 
     public var key: UInt32        // 0-3
-    public var vers = Version()   // 4-7
-    public var pLimitData = PLimitData()  // 8-23
-    public var keyInfo = KeyInfo()        // 28-39 (Swift stride aligns to C offset 28)
-    public var padding: UInt16    // 24-27 region; covered by automatic Swift alignment
+    public var vers = Version()   // 4-9
+    public var pLimitData = PLimitData()  // 12-27
+    public var keyInfo = KeyInfo()        // 28-36
+    public var padding: UInt16    // 38-39
     public var result: UInt8      // 40
     public var status: UInt8      // 41
     public var data8: UInt8       // 42
@@ -320,7 +319,7 @@ public struct SMCParamStruct {
 }
 ```
 
-Despite initial concerns about Swift struct padding differing from C, testing with `MemoryLayout.offset` confirms that Swift places all fields at the expected kernel ABI offsets. The nested `KeyInfo` struct has `size=9` but `stride=12`, and Swift's layout engine accounts for this when computing parent struct offsets. Pure Swift implementations work without C bridging code, as long as `MemoryLayout<SMCParamStruct>.stride` (not `.size`) is used when calling `IOConnectCallStructMethod`. See [`Sources/SMCKit/SMCConnection.swift`](../Sources/SMCKit/SMCConnection.swift) for the call sites.
+Despite initial concerns about Swift struct padding differing from C, testing with `MemoryLayout.offset` confirms that Swift places `keyInfo.dataSize` and `data8` at the offsets shown in the C example. `KeyInfo` has a size of 9 bytes and a stride of 12 bytes. Within `SMCParamStruct`, Swift places `padding` at byte 38. Pure Swift implementations work without C bridging code when `MemoryLayout<SMCParamStruct>.stride` is used when calling `IOConnectCallStructMethod`. See [Sources/SMCKit/SMCConnection.swift](../Sources/SMCKit/SMCConnection.swift) for the call sites.
 
 ### Debugging
 
@@ -333,7 +332,7 @@ Decompiled code analysis of `thermalmonitord` reveals built-in debugging capabil
 
 These flags are checked in `thermalmonitord`'s initialization code and can aid in tracing firmware behavior and SMC communication patterns. Verbose logs appear in Console.app or via `log stream --predicate 'process == "thermalmonitord"'`.
 
-**Wake Handler**: Decompiled code shows `thermalmonitord` listens for `kIOMessageSystemWillPowerOn` (`0xe0000310`) to re-initialize after wake. The wake handler re-creates power assertions and notifies controllers that the system is awake. Implementations should similarly monitor `NSWorkspace.didWakeNotification` to re-establish manual control after sleep state transitions.
+**Wake Handler**: Decompiled code shows `thermalmonitord` listens for `kIOMessageSystemWillPowerOn` (`0xe0000320`) to re-initialize after wake. The wake handler re-creates power assertions and notifies controllers that the system is awake. Implementations should similarly monitor `NSWorkspace.didWakeNotification` to re-establish manual control after sleep state transitions.
 
 ## Fan Control Behavior
 
@@ -362,17 +361,17 @@ This approach is intended to be self-discovering. In testing, M1 and M5 Max used
 
 **Returning to System Control:**
 
-1. When the **last** manual fan returns to automatic, read `Ftst` from hardware
+1. When the **last** manual fan returns to automatic, set its mode and target RPM to 0, then read `Ftst` from hardware if the helper detected `Ftst`.
 2. If `Ftst=1`, write `Ftst=0` to return control to `thermalmonitord`
-3. If `Ftst=0`, no reset is needed (direct mode was used)
-4. `thermalmonitord` regains control and sets mode to 3 (system)
+3. If `Ftst=0`, no reset is needed.
+4. `thermalmonitord` regains control and the firmware reports mode 3 (system)
 5. Fans can drop to 0 RPM if thermal conditions allow
 
-**Important**: Only reset `Ftst=0` when **all** fans are returning to automatic and `Ftst` is currently set. If other fans remain in manual mode, only set the target fan's mode to 0.
+**Important**: Only reset `Ftst=0` when **all** fans are returning to automatic and `Ftst` is currently set. If other fans remain in manual mode, only set the target fan's mode and target RPM to 0.
 
 ### Test Results
 
-Currently observed test results live in `[docs/testing.md](docs/testing.md)`. Hardware-specific expectations consumed by integration tests live as plists in `[Tests/IntegrationTests/Fixtures](Tests/IntegrationTests/Fixtures)`.
+Currently observed test results live in [docs/testing.md](testing.md). Hardware-specific expectations consumed by integration tests live as plists in [Tests/IntegrationTests/Fixtures](../Tests/IntegrationTests/Fixtures).
 
 ### System Mode and 0 RPM
 
@@ -380,8 +379,8 @@ When `Ftst=0` and `thermalmonitord` regains control:
 
 - Fan mode transitions to 3 (system mode)
 - Fans can spin down to **0 RPM** if thermal conditions allow
-- This is the only way to achieve true idle (0 RPM) under normal operation
-- Manual mode with target 0 also stops fans, but keeps `Ftst=1` active
+- This was the only M4 Max test in which both fans were at true idle (0 RPM) under automatic control
+- Manual mode with target 0 also stops fans, but keeps `Ftst=1` active when using the `Ftst` unlock
 
 ### Daemon Reclaim Behavior
 
@@ -391,7 +390,15 @@ Decompiled code analysis reveals `thermalmonitord`'s polling characteristics:
 - **Fast Mode**: Under thermal load, polling reduces to approximately 250ms
 - **Reclaim Frequency**: The daemon will reclaim control if `Ftst` is not set
 
-Implementations requiring persistent manual control must maintain `Ftst=1` state.
+Manual control requirements for the tested models are:
+
+| Chip | Test status | Requires `Ftst=1` |
+|---|---|---|
+| M1 | Tested | No |
+| M2 | Untested | Unknown |
+| M3 | Tested | Yes |
+| M4 | Tested | Only when the direct mode write fails |
+| M5 | Tested | No |
 
 ## Further Testing & Research
 
@@ -403,7 +410,7 @@ The following claims require additional verification, and the methodologies used
 | -------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | M1                   | **Tested**   | Direct writes to `F%dMd=1` are confirmed to work on the tested M1 machine without the `Ftst` unlock.                                                                                                                                              |
 | M2                   | **Untested** | M2 remains an open point in this research.                                                                                                                                                                                                        |
-| M3                   | **Untested** | M3 remains an open point in this research.                                                                                                                                                                                                        |
+| M3                   | **Tested**   | Manual fan control required `Ftst=1`.                                                                                                                                                                                                             |
 | M4                   | **Tested**   | The tested M4 machine uses the uppercase `F%dMd` form, exposes `Ftst`, and appears to require the unlock path when direct mode writes are blocked.                                                                                                |
 | M5 (`Mac17,7`)       | **Tested**   | The tested M5 machine uses the lowercase `F%dmd` form, does not expose `Ftst`, and appears to accept direct manual-mode writes. Below-min targets appear to clamp to the reported minimum, and auto-mode target behavior needs clearer retesting. |
 | T2 (Intel)           | **Untested** | Mode 2 behavior is referenced in prior work but not verified here.                                                                                                                                                                                |
@@ -419,7 +426,7 @@ The following claims require additional verification, and the methodologies used
 | M3/M4 thermal controller changes   | **Partial**      | `updateCPUFastDieTargetPMP` flag identified, but behavioral differences not fully characterized.                                                                                                                                                                                                       |
 | Mode 0 + `Ftst=1` reclaim behavior | **Not verified** | When a fan returns to mode 0 (mode key set to `0`, `F%dTg=0`) but `Ftst` remains set, `thermalmonitord` is expected to be unable to reclaim to mode 3. Decompiled code shows reclaim suppression is tied to `Ftst` state, not fan mode, but this specific scenario has not been experimentally tested. |
 | Mode 0 "minimum RPM" meaning       | **Not verified** | Mode 0 is described as "target defaults to minimum RPM" in the mode table, but it is unconfirmed whether that minimum corresponds to the `F%dMn` key value or some other firmware-determined floor.                                                                                                    |
-| Mode 0 thermal ramping             | **Not verified** | Unknown whether firmware-level mode 0 performs its own thermal ramping independent of `thermalmonitord`, or if fans simply hold at the default minimum. Only mode 3 has been observed to allow 0 RPM idle.                                                                                             |
+| Mode 0 thermal ramping             | **Not verified** | Unknown whether firmware-level mode 0 performs its own thermal ramping independent of `thermalmonitord`, or if fans simply hold at the default minimum. Mode 3 has been observed to allow 0 RPM idle.                                                                                             |
 
 ### Alternative Control Mechanisms
 
@@ -474,7 +481,7 @@ This section collects conjectures about *why* Apple may have designed the therma
 
 ### Why Aggressive Daemon Polling (250ms Under Load)?
 
-**Crash Recovery**: If a controlling app crashes while `Ftst=1`, the system needs to recover quickly. The 250ms polling under thermal load ensures the daemon can reclaim control before temperatures become dangerous.
+**Crash Recovery**: If a controlling app crashes while `Ftst=1`, the system needs to recover quickly. The 250ms polling under thermal load may help the daemon reclaim control before temperatures become dangerous.
 
 **Thermal Responsiveness**: Under high load, thermal conditions change rapidly. Faster polling allows the system to respond to sudden temperature spikes, even during mode transitions.
 
@@ -525,8 +532,11 @@ None of these have been verified, and behavior on other M5 variants has not been
 [^12]: [Keep your Mac laptop within acceptable operating temperatures](https://support.apple.com/en-us/102336) - Mac thermal management and fan behavior
 [^13]: [IOKit Fundamentals](https://developer.apple.com/library/archive/documentation/DeviceDrivers/Conceptual/IOKitFundamentals/Introduction/Introduction.html) - Apple's device driver and hardware access framework
 [^14]: [Linux Kernel macsmc-hwmon Driver](https://github.com/torvalds/linux/blob/master/drivers/hwmon/macsmc-hwmon.c) - Apple Silicon SMC hwmon driver (Asahi Linux); provides fan control on Linux via hwmon interfaces
-[^15]: [Asahi Linux Progress Report: Linux 6.18](https://asahilinux.org/2025/12/progress-report-6-18/) - Documents upstreaming of SMC hwmon driver to mainline Linux
-[^16]: [VirtualSMC SDK `AppleSmc.h](https://github.com/acidanthera/VirtualSMC/blob/master/VirtualSMCSDK/AppleSmc.h)` - SMC result codes, commands, and protocol constants derived from reverse engineering Apple's SMC
+
+[Asahi Linux Progress Report: Linux 6.18](https://asahilinux.org/2025/12/progress-report-6-18/) - Documents upstreaming of SMC hwmon driver to mainline Linux
+
+[^16]: [VirtualSMC SDK AppleSmc.h](https://github.com/acidanthera/VirtualSMC/blob/master/VirtualSMCSDK/AppleSmc.h) - SMC result codes, commands, and protocol constants derived from reverse engineering Apple's SMC
 [^17]: [SMCKit (beltex)](https://github.com/beltex/SMCKit) - Swift library for reading SMC sensor data; documents read operations without root, writes require root
 [^18]: [smc-fuzzer (acidanthera)](https://github.com/acidanthera/VirtualSMC/blob/master/Tools/smc-fuzzer/README.md) - SMC testing tool; demonstrates read/write privilege asymmetry ("no value should be writable as a non-privileged user")
 [^19]: [Stats (exelban)](https://github.com/exelban/stats) - macOS system monitor; reads SMC sensor data from unprivileged app process, privileged helper used exclusively for fan control writes
+[^20]: [SMAppService (Apple Developer Documentation)](https://developer.apple.com/documentation/servicemanagement/smappservice)

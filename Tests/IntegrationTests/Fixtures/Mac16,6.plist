@@ -13,9 +13,9 @@
 	<key>fanCount</key>
 	<integer>2</integer>
 	<key>reportedMinRPM</key>
-	<integer>2500</integer>
+	<integer>2317</integer>
 	<key>reportedMaxRPM</key>
-	<integer>8500</integer>
+	<integer>7826</integer>
 	<key>belowMinBehavior</key>
 	<string>preserved</string>
 	<key>autoModeTarget</key>
