@@ -13,7 +13,7 @@ This project documents the analysis of Apple Silicon's thermal management system
 - **IDA Pro (Hex-Rays Decompiler)**: Used to decompile `AppleSMC.kext` (kernel extension, ~801 functions) and `thermalmonitord` (userspace daemon, ~775 functions) from their stripped arm64e binaries into pseudocode
 - **dtrace**: Runtime tracing of SMC operations and daemon behavior to correlate static analysis with actual execution paths
 - **LLMs**: Applied to analyze tens of thousands of lines of decompiled pseudocode, identify patterns in SMC key handling, and cross-reference function behaviors across binaries
-- **Test Hardware**: iMac (Retina 5K, 27-inch, 2019, Intel), MacBook Pro (16-inch, M1 Pro, 2021, Apple Silicon), MacBook Pro (14-inch, M4, 2024, Apple Silicon), and MacBook Pro (M5, Apple Silicon). Model identifiers include `iMac19,1`, `MacBookPro18,1`, `Mac16,6`, and `Mac17,7`. It is not yet clear whether `Max`, `Pro`, or base variants materially change the behavior described here.
+- **Test Hardware**: iMac (Retina 5K, 27-inch, 2019, Intel), MacBook Pro (16-inch, M1 Pro, 2021, Apple Silicon), MacBook Pro (14-inch, M3 Pro, 36 GB, Apple Silicon), MacBook Pro (14-inch, M4, 2024, Apple Silicon), and MacBook Pro (M5, Apple Silicon). Model identifiers include `iMac19,1`, `MacBookPro18,1`, `Mac15,6`, `Mac16,6`, and `Mac17,7`. It is not yet clear whether `Max`, `Pro`, or base variants materially change the behavior described here.
 
 ### Approach
 
