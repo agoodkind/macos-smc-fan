@@ -157,7 +157,7 @@ enum Commands {
     CLIOut.print("  help, -h, --help  Show this help message")
     CLIOut.print("")
     CLIOut.print("Global flags:")
-    CLIOut.print("  --priority <N>    Priority for writes (default 100, preempts lmd and fancurve)")
+    CLIOut.print("  --priority <N>    Priority for writes (default 100, preempts lower priorities)")
   }
 
   // MARK: - Helpers
