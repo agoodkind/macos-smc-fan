@@ -176,7 +176,7 @@ However, `thermalmonitord` reclaimed control within seconds of the controlling p
 This behavior indicated the requirement for a **persistent helper daemon**. The daemon must:
 
 - Maintain an active `IOKit` connection to `AppleSMC`
-- Keep `Ftst=1` state active
+- Keep `Ftst=1` state active when using the `Ftst` unlock
 - Respond to fan control requests via IPC
 
 The `smcfan` command-line tool communicates with a privileged helper via XPC to set fan modes and target speeds. On macOS 13 and later, we register the helper with `SMAppService` [^20]. On earlier versions, we follow Apple’s `SMJobBless` pattern [^4] to install the helper in `/Library/PrivilegedHelperTools/`.
