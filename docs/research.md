@@ -179,7 +179,7 @@ This behavior indicated the requirement for a **persistent helper daemon**. The 
 - Keep `Ftst=1` state active
 - Respond to fan control requests via IPC
 
-The architecture follows Apple's `SMJobBless` pattern [^4]: a privileged helper installed to `/Library/PrivilegedHelperTools/` communicates with the CLI via XPC.
+The `smcfan` command-line tool communicates with a privileged helper via XPC to set fan modes and target speeds. On macOS 13 and later, we register the helper with `SMAppService` [^20]. On earlier versions, we follow Apple’s `SMJobBless` pattern [^4] to install the helper in `/Library/PrivilegedHelperTools/`.
 
 ### Implementation
 
@@ -539,3 +539,4 @@ None of these have been verified, and behavior on other M5 variants has not been
 [^17]: [SMCKit (beltex)](https://github.com/beltex/SMCKit) - Swift library for reading SMC sensor data; documents read operations without root, writes require root
 [^18]: [smc-fuzzer (acidanthera)](https://github.com/acidanthera/VirtualSMC/blob/master/Tools/smc-fuzzer/README.md) - SMC testing tool; demonstrates read/write privilege asymmetry ("no value should be writable as a non-privileged user")
 [^19]: [Stats (exelban)](https://github.com/exelban/stats) - macOS system monitor; reads SMC sensor data from unprivileged app process, privileged helper used exclusively for fan control writes
+[^20]: [SMAppService (Apple Developer Documentation)](https://developer.apple.com/documentation/servicemanagement/smappservice)
