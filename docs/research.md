@@ -67,7 +67,7 @@ Further research is needed to determine the changes between M1 and M2 SMC archit
 
 #### M3 Generation
 
-The decompiled code and follow-up notes suggest M3 may share parts of the M4 thermal-management path, but this has not been verified on M3 hardware.
+The decompiled code and follow-up notes suggest M3 may share parts of the M4 thermal-management path, but that overlap has not been verified on M3 hardware.
 
 #### M4 Generation
 
