@@ -380,7 +380,7 @@ When `Ftst=0` and `thermalmonitord` regains control:
 - Fan mode transitions to 3 (system mode)
 - Fans can spin down to **0 RPM** if thermal conditions allow
 - This was the only M4 Max test in which both fans were at true idle (0 RPM) under automatic control
-- Manual mode with target 0 also stops fans, but keeps `Ftst=1` active
+- Manual mode with target 0 also stops fans, but keeps `Ftst=1` active when using the `Ftst` unlock
 
 ### Daemon Reclaim Behavior
 
