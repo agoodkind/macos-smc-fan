@@ -1,4 +1,4 @@
-// Local settings take precedence over the public identifiers.
+// Local settings take precedence over public identifiers.
 BUNDLE_ID_PREFIX = io.goodkind
 HELPER_BUNDLE_ID = io.goodkind.smcfanhelper
 APP_BUNDLE_ID = io.goodkind.SMCFanHelper

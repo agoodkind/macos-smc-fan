@@ -224,7 +224,7 @@ public enum SensorCatalog {
     SensorKey(key: "Tg1g", name: "GPU 8", group: .gpu, type: .temperature),
   ]
 
-  /// The result lists sensor keys for the current Mac model first, then the cross-platform keys.
+  /// List sensor keys specific to this Mac model before cross-platform keys.
   public static func keysForCurrentHardware() -> [SensorKey] {
     let model = hardwareModel()
     let platformKeys: [SensorKey]

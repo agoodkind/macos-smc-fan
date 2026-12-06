@@ -1,35 +1,27 @@
-# Build artifacts
 Products/
 build/
 
-# Xcode
 xcuserdata/
 *.xcodeproj
 DerivedData/
 
-# Swift Package Manager
 .build/
 .swiftpm/
 Package.resolved
 .DS_Store
 
-# Ignore developer-specific configuration.
 App/Config/local.xcconfig
 Config/local.xcconfig
 
-# Use git add -f to share team editor settings.
 .vscode/
 .idea/
 *.code-workspace
 
-# Ignore tools and logs that swift-mk generates.
 .make/
 .config/mise/conf.d/swift-mk.toml
 
-# Misc
 *.profraw
 .mypy_cache/
 .swift-version
 
-# Research files
 research/

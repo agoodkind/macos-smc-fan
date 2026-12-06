@@ -19,11 +19,11 @@ public enum SMCFanKey {
   public static let maximum = "F%dMx"
   public static let forceTest = "Ftst"
 
-  // Hardware can expose either spelling of the mode key.
+  // Hardware can expose either mode key spelling.
   public static let modeLower = "F%dmd"
   public static let modeUpper = "F%dMd"
 
-  /// Substitute the zero-based fan index for `%d`. For example, fan 0 uses `F0Ac` for actual RPM.
+  /// Replace `%d` with a zero-based fan index. For example, fan 0 uses `F0Ac` for actual RPM.
   public static func key(_ template: String, fan: Int) -> String {
     String(format: template, fan)
   }

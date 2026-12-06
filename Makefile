@@ -13,12 +13,12 @@ SWIFT_MK_DERIVED_DATA := $(BUILD_DIR)
 SMC_GENERATOR := xcodegen
 SWIFT_GENERATE_CMD = "$(SWIFT_MK_BIN)" toolchain generate --generator $(SMC_GENERATOR)
 SWIFT_BUILD_CMD := $(MAKE) SWIFT_MK_SKIP_FETCH=1 build-local
-# The release workflow supplies RELEASE_TAG and notarizes the signed app archive.
+# Release jobs supply RELEASE_TAG and notarize signed app archives.
 SWIFT_MK_RELEASE_BUILD_CMD := $(MAKE) SWIFT_MK_SKIP_FETCH=1 build && ditto -c -k --keepParent Products/SMCFanHelper.app dist/SMCFanHelper-$$RELEASE_TAG.zip
 SWIFT_CLEAN_CMD := rm -rf $(BUILD_DIR) $(PRODUCTS_DIR) SMCFanApp.xcodeproj
 SWIFT_TEST_CMD = "$(SWIFT_MK_BIN)" toolchain swiftpm test
 SWIFT_DEPLOY_CMD := $(MAKE) SWIFT_MK_SKIP_FETCH=1 install-helper
-# swift-mk uses the generated project's schemes for dead-code analysis.
+# swift-mk uses generated Xcode schemes for dead-code analysis.
 SWIFT_XCODE_PROJECT := SMCFanApp.xcodeproj
 SWIFT_XCODE_GENERATOR := $(SMC_GENERATOR)
 SWIFT_XCODE_COVERAGE_CONFIGURATION := $(CONFIGURATION)

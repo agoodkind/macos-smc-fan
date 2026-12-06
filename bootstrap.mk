@@ -1,5 +1,5 @@
 # Set project commands and SWIFT_MK_MODULES before including this file.
-# The bootstrap fetches swift.mk, which loads the shared tools and selected modules.
+# Bootstrap fetches swift.mk, which loads shared tools and selected modules.
 
 SWIFT_MK_DEV_DIR ?=
 SWIFT_MK := .make/swift.mk
@@ -7,8 +7,8 @@ SWIFT_MK_BASE_URL ?= https://raw.githubusercontent.com/agoodkind/swift-makefile/
 SWIFT_MK_API_REPO ?= agoodkind/swift-makefile
 SWIFT_MK_API_REF ?= main
 
-# Try the local checkout, then the GitHub API, then the raw URL.
-# Return to the caller on success. The caller prints the token that Make checks.
+# Try a local checkout first, then GitHub's API, then a raw URL.
+# Return on success. After this macro finishes, Bash prints "ok" for Make to check.
 define _swift_mk_fetch
 	set -euo pipefail; \
 	tmp_file=$$(mktemp "$(2).tmp.XXXXXX"); \

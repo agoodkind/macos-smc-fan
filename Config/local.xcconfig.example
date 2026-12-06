@@ -1,6 +1,6 @@
 // Copy this example to local.xcconfig before setting signing credentials.
 // Run `security find-identity -v -p codesigning` to find CODE_SIGN_IDENTITY.
-// Use the team ID from the Apple Developer account for DEVELOPMENT_TEAM.
+// Set DEVELOPMENT_TEAM to an Apple Developer team ID.
 
 CODE_SIGN_IDENTITY = Developer ID Application
 DEVELOPMENT_TEAM = YOUR_TEAM_ID

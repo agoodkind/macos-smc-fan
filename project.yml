@@ -64,7 +64,7 @@ targets:
           mkdir -p "${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Contents/Library/LaunchServices"
           cp "${BUILT_PRODUCTS_DIR}/${HELPER_NAME}" \
             "${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Contents/Library/LaunchServices/"
-          # CI exports SWIFT_MK_BIN when the signing tool is outside the checkout.
+          # CI exports SWIFT_MK_BIN when using a signing tool outside its checkout.
           SWIFT_MK="${SWIFT_MK_BIN:-${SRCROOT}/.make/swift-mk}"
           if [ ! -x "${SWIFT_MK}" ]; then
             echo "Copy Helper and Plists: swift-mk not found at ${SWIFT_MK}; run make first" >&2
@@ -73,7 +73,7 @@ targets:
           SWIFT_MK_SIGN_IDENTITY="${EXPANDED_CODE_SIGN_IDENTITY}" "${SWIFT_MK}" \
             codesign-run --mode binary \
             "${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Contents/Library/LaunchServices/${HELPER_NAME}"
-          # SMAppService uses the helper in Contents/MacOS.
+          # SMAppService uses a helper in Contents/MacOS.
           cp "${BUILT_PRODUCTS_DIR}/${HELPER_NAME}" \
             "${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Contents/MacOS/"
           mkdir -p "${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Contents/Library/LaunchDaemons"
@@ -126,7 +126,7 @@ targets:
     platform: macOS
     templates:
       - CommonConfig
-    # The CLI and SMCFanXPCClient must use the same protocol types from SMCFanProtocol.
+    # Both smcfan and SMCFanXPCClient must use protocol types from SMCFanProtocol.
     sources:
       - path: Sources/CLI
     dependencies:

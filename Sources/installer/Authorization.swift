@@ -12,7 +12,7 @@ import ServiceManagement
 
 enum Authorization {
 
-  /// Request authorization to install the privileged helper.
+  /// Request authorization to install a privileged helper.
   static func requestInstallRights() throws -> AuthorizationRef {
     var authRef: AuthorizationRef?
 

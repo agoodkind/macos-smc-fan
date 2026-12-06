@@ -76,7 +76,7 @@ public typealias SMCFanHelperIdentityReply =
     String?
   ) -> Void
 
-/// The helper accepts any integer priority. A higher priority can preempt the current fan owner.
+/// Clients can request any integer priority. A higher priority can preempt a fan's current owner.
 public enum SMCFanPriority {
   /// Use for normal fan curve adjustments.
   public static let curveNormal = 10
@@ -84,7 +84,7 @@ public enum SMCFanPriority {
   public static let llmCooling = 20
   /// Use while a language model runs inference.
   public static let llmActive = 50
-  /// Use when the user requests a fan boost.
+  /// Use when a user requests a fan boost.
   public static let userBoost = 50
 }
 
@@ -98,10 +98,10 @@ public enum SMCFanPriority {
 
 /// Write replies include a `preempted` flag to distinguish a priority conflict from an SMC failure.
 @objc public protocol SMCFanHelperProtocol: SMCFanHelperIdentityProtocol {
-  /// Open the helper's SMC connection.
+  /// Open an SMC connection for helper requests.
   func smcOpen(reply: @escaping @Sendable (Bool, String?) -> Void)
 
-  /// Release the helper's SMC connection.
+  /// Release an open helper connection to SMC.
   func smcClose(reply: @escaping @Sendable (Bool, String?) -> Void)
 
   /// Read a single SMC key.
@@ -110,7 +110,7 @@ public enum SMCFanPriority {
     reply: @escaping @Sendable (Bool, Float, String?) -> Void
   )
 
-  /// Return success flags, values, and error messages in the same order as `keys`.
+  /// Return success flags, values, and error messages in `keys` order.
   /// A failed read returns zero for its value. A successful read returns an empty error string.
   func smcReadKeys(
     _ keys: [String],
@@ -124,12 +124,12 @@ public enum SMCFanPriority {
     reply: @escaping @Sendable (Bool, String?) -> Void
   )
 
-  /// Read the system fan count.
+  /// Read how many fans this system has.
   func smcGetFanCount(
     reply: @escaping @Sendable (Bool, UInt, String?) -> Void
   )
 
-  /// The reply contains success, actual RPM, target RPM, minimum RPM, maximum RPM,
+  /// Each reply contains success, actual RPM, target RPM, minimum RPM, maximum RPM,
   /// manual mode, and an optional error, in that order.
   func smcGetFanInfo(
     _ fanIndex: UInt,
@@ -145,9 +145,9 @@ public enum SMCFanPriority {
       ) -> Void
   )
 
-  /// Request a target speed for one fan. The helper returns `preempted=true` if a
-  /// higher priority client owns the fan. Ownership expires if the client stops writing
-  /// for the duration of the ownership timeout.
+  /// Request a target speed for one fan. A reply contains `preempted=true` if a
+  /// higher priority client owns that fan. A claim expires when its owner stops writing
+  /// for a full ownership timeout.
   func smcSetFanRPM(
     _ fanIndex: UInt,
     rpm: Float,
@@ -155,19 +155,19 @@ public enum SMCFanPriority {
     reply: @escaping @Sendable (Bool, Bool, String?) -> Void
   )
 
-  /// Return the fan to automatic control using the priority rules for `smcSetFanRPM`.
+  /// Restore automatic control for this fan using `smcSetFanRPM` priority rules.
   func smcSetFanAuto(
     _ fanIndex: UInt,
     priority: Int,
     reply: @escaping @Sendable (Bool, Bool, String?) -> Void
   )
 
-  /// List the SMC keys.
+  /// List available SMC keys.
   func smcEnumerateKeys(
     reply: @escaping @Sendable ([String]) -> Void
   )
 
-  /// Give this connection a name for ownership reports. The helper uses `<unregistered>`
+  /// Give this connection a name for ownership reports. Reports show `<unregistered>`
   /// until a client registers its name.
   func smcRegisterClient(
     name: String,
@@ -180,7 +180,7 @@ public enum SMCFanPriority {
   )
 }
 
-/// A client can implement this protocol to receive log messages from the daemon.
+/// A client can implement this protocol to receive daemon log messages.
 @objc public protocol SMCFanClientProtocol {
   func logMessage(_ message: String)
 }

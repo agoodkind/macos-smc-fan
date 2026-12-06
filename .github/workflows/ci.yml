@@ -11,20 +11,16 @@ concurrency:
 permissions:
   contents: read
   actions: read
-  # Verify needs write access to publish a check for each stage.
   checks: write
 
 jobs:
-  # Renaming this job changes the required check CI / swift / build.
   swift:
     uses: agoodkind/swift-makefile/.github/workflows/_ci.yml@main
     with:
       fetch-depth: "0"
-      # CI signs the helper with the Developer ID identity used for release.
       import-signing-cert: true
       signing-identity-name: ${{ vars.APPLE_DEVELOPER_ID_IDENTITY }}
       apple-team-id: ${{ vars.APPLE_TEAM_ID }}
-      # Run release checks on the same runner to reuse the Verify build cache.
       release-dry-run: true
       notarize-pattern: "*.zip"
     secrets: inherit

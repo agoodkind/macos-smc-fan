@@ -14,7 +14,7 @@ private let log = AppLog.make(category: "FanControl")
 
 // MARK: - Hardware Configuration
 
-/// This configuration records the fan mode key format and availability of the `Ftst` force test key.
+/// This configuration records a fan mode key format and whether force test mode (`Ftst`) is available.
 public struct SMCHardwareConfig {
   public let modeKeyFormat: String
 
@@ -27,8 +27,8 @@ public struct SMCHardwareConfig {
 
   // MARK: - Hardware Detection
 
-  /// Probe fan 0 for the mode key spelling and check whether the SMC can read `Ftst`.
-  /// If neither spelling returns data, the configuration defaults to the lowercase spelling.
+  /// Probe fan 0 for its mode key spelling and check whether `Ftst` returns data.
+  /// If neither spelling returns data, `modeKeyFormat` defaults to lowercase.
   public static func detectHardwareKeys(connection: SMCConnection) -> SMCHardwareConfig {
     var modeKey = SMCFanKey.modeLower
     for candidate in [SMCFanKey.modeLower, SMCFanKey.modeUpper] {

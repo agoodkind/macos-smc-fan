@@ -1,5 +1,5 @@
 #!/bin/bash
-# Expand template variables using the Xcode build environment.
+# Expand template variables using Xcode build settings.
 set -euo pipefail
 
 GENERATED_DIR="${DERIVED_FILE_DIR}/Generated"
@@ -11,7 +11,7 @@ GIT_COMMIT=$(git -C "${SRCROOT}" rev-parse --short HEAD 2>/dev/null || echo "unk
 GIT_VERSION=$(git -C "${SRCROOT}" describe --tags --always --dirty 2>/dev/null || echo "dev")
 GIT_DIRTY=$(git -C "${SRCROOT}" diff --quiet 2>/dev/null && echo "false" || echo "true")
 
-# Xcode expects all generated files in the same directory.
+# Xcode expects generated files in one directory.
 find "${TEMPLATES_DIR}" -name '*.template' | while read -r template; do
   filename=$(basename "${template}" .template)
   sed \

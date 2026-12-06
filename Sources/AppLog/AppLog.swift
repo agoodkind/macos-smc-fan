@@ -13,7 +13,7 @@ import os
 
 // MARK: - Privacy
 
-/// Choose which interpolated values the unified log can expose.
+/// Choose which interpolated values can appear in unified logs.
 public struct AppLogPrivacy: Sendable {
   public static let `public` = AppLogPrivacy(.public)
   public static let `private` = AppLogPrivacy(.private)
@@ -113,8 +113,8 @@ public enum AppLog {
   nonisolated(unsafe) private static var _bootstrapped: Bool = false
   private static let bootstrapLock = NSLock()
 
-  /// Initialize logging at executable startup. Only the first call installs the Swift log handler.
-  /// Each call updates the subsystem and logs the process start information.
+  /// Initialize logging at executable startup. Only one call installs a Swift log handler.
+  /// Each call updates its subsystem and logs process startup information.
   public static func bootstrap(subsystem: String) {
     bootstrapLock.lock()
     let firstCall = !_bootstrapped
@@ -138,7 +138,7 @@ public enum AppLog {
     Channel(logger: os.Logger(subsystem: _subsystem, category: category))
   }
 
-  /// Use the signposter to measure operations that may exceed 50 ms.
+  /// Use a signposter to measure operations that may exceed 50 ms.
   @available(macOS 12, *)
   public static func signposter(category: String = "Performance") -> OSSignposter {
     OSSignposter(subsystem: _subsystem, category: category)
@@ -147,7 +147,7 @@ public enum AppLog {
   // MARK: - Channel
 
   /// A separate channel avoids ambiguous string literals. Extending `os.Logger` with
-  /// `AppLogMessage` overloads would let the same literal match two message types.
+  /// `AppLogMessage` overloads would let one literal match two message types.
   public struct Channel: Sendable {
     private let logger: os.Logger
 
@@ -179,7 +179,7 @@ public enum AppLog {
 
 // MARK: - swift-log bridge
 
-/// Writes messages from Swift's `Logging` module to the unified log.
+/// Writes Swift `Logging` messages to Apple's unified logging system.
 private struct OSLogHandler: LogHandler, Sendable {
   let logger: os.Logger
   var metadata: Logging.Logger.Metadata = [:]

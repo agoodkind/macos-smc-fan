@@ -5,7 +5,7 @@
 //  Created by Alexander Goodkind <alex@goodkind.io> on 2026-07-27.
 //  Copyright © 2026, all rights reserved.
 //
-//  These tests validate XPC reply arrays before the client pairs results with keys.
+//  These tests check how `buildKeyReadResults` pairs XPC reply arrays with requested keys.
 
 import Testing
 

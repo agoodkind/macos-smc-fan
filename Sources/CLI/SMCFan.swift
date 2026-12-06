@@ -13,10 +13,10 @@ import SMCFanProtocol
 private let log = AppLog.make(category: "XPCClient")
 
 private let usageErrorExitCode: Int32 = 2
-/// The `set` command requires a fan index and an RPM target.
+/// `set` requires a fan index and an RPM target.
 private let setCommandArgumentCount = 2
 
-/// The CLI defaults to high priority so interactive writes can preempt lower priority clients.
+/// Interactive CLI writes default to high priority and can preempt lower priority clients.
 struct CLIInvocation {
   var command: String?
   var positional: [String] = []

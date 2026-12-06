@@ -11,7 +11,7 @@ import Foundation
 
 private let log = AppLog.make(category: "FanArbitrator")
 
-/// Each owner record contains the client, priority, and time of the most recent accepted claim for a fan.
+/// Each record identifies a fan's most recent accepted claim by client, priority, and time.
 public struct FanOwnerState: Sendable {
   public let clientID: ObjectIdentifier
   public let clientName: String
@@ -31,7 +31,7 @@ public struct FanOwnerState: Sendable {
   }
 }
 
-/// Each row identifies a fan's owner and the age of its claim in seconds.
+/// Each row identifies a fan's owner and reports its claim age in seconds.
 public struct FanOwnershipSnapshotRow: Sendable {
   public let fanIndex: UInt
   public let clientName: String
@@ -56,7 +56,7 @@ public enum ClaimDecision: Sendable {
   case rejected(ownerName: String, ownerPriority: Int)
 }
 
-/// The arbitrator decides which client may control each fan. The helper identifies clients by their XPC connections.
+/// Each client requests control of individual fans. `FanArbitrator` distinguishes clients by XPC connection identity.
 public final class FanArbitrator: @unchecked Sendable {
   private let ownerTTL: TimeInterval
   private let lock = NSLock()
@@ -70,14 +70,14 @@ public final class FanArbitrator: @unchecked Sendable {
     )
   }
 
-  /// Set the name that ownership decisions and snapshots report for this client.
+  /// Set a client name for ownership decisions and snapshots.
   public func registerClientName(_ name: String, for id: ObjectIdentifier) {
     self.lock.lock()
     self.clientNames[id] = name
     self.lock.unlock()
   }
 
-  /// Remove the disconnected client's name and release its fans.
+  /// Remove a disconnected client's name and release its fans.
   public func cleanupClient(id: ObjectIdentifier) {
     self.lock.lock()
     let name = self.clientNames.removeValue(forKey: id) ?? "<unknown>"
@@ -94,8 +94,8 @@ public final class FanArbitrator: @unchecked Sendable {
     }
   }
 
-  /// Release a fan if the caller owns it. The helper releases ownership
-  /// when it accepts a request for automatic control.
+  /// Release a fan if this client owns it. Automatic control requests
+  /// release ownership as soon as a helper accepts them.
   public func releaseOwnership(fan: UInt, clientID: ObjectIdentifier) {
     self.lock.lock()
     if let state = self.fanOwners[fan], state.clientID == clientID {
@@ -104,7 +104,7 @@ public final class FanArbitrator: @unchecked Sendable {
     self.lock.unlock()
   }
 
-  /// Record the claim unless another client has a higher priority and its claim has not expired.
+  /// Record a claim unless another client has an unexpired claim with higher priority.
   /// A claim expires after `ownerTTL` seconds without a new claim for that fan.
   public func decideClaim(
     fan: UInt,
@@ -135,7 +135,7 @@ public final class FanArbitrator: @unchecked Sendable {
     return .accepted(clientName: clientName)
   }
 
-  /// List the recorded owners in fan index order.
+  /// List recorded owners in fan index order.
   public func getOwnershipSnapshot(now: Date = Date()) -> [FanOwnershipSnapshotRow] {
     self.lock.lock()
     let snapshot = self.fanOwners.map { fan, state in

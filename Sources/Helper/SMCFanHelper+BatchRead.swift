@@ -59,7 +59,7 @@ extension SMCFanHelper {
         successes.append(true)
         errors.append("")
       } catch {
-        // Return each error to the caller and log one failure count for the batch.
+        // Return individual errors to callers and log one failure count per batch.
         failedCount += 1
         successes.append(false)
         values.append(0)

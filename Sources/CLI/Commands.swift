@@ -124,7 +124,7 @@ enum Commands {
     }
   }
 
-  /// Show each fan owner, its priority, and the time since its last write.
+  /// Show each fan owner's name, priority, and time since its last write.
   static func owners(priority: Int) async throws {
     let client = makeClient(priority: priority)
     let rows = try await client.getOwnership()

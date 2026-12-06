@@ -1,10 +1,10 @@
-// Local settings take precedence over the public identifiers.
+// Local settings take precedence over public identifiers.
 BUNDLE_ID_PREFIX = io.goodkind
 HELPER_BUNDLE_ID = io.goodkind.smcfanhelper
 APP_BUNDLE_ID = io.goodkind.SMCFanHelper
 #include "version.xcconfig"
-// Notarization requires the hardened runtime and a secure timestamp.
-// Release signatures must omit the get-task-allow debug entitlement.
+// Notarization requires hardened runtime and a secure timestamp.
+// Release signatures must omit get-task-allow.
 ENABLE_HARDENED_RUNTIME = YES
 OTHER_CODE_SIGN_FLAGS = $(inherited) --timestamp
 CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO

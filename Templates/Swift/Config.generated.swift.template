@@ -1,4 +1,4 @@
-// Edit the xcconfig settings or Swift template to change this generated file.
+// Change xcconfig settings or edit this file's Swift template to update generated values.
 let generatedHelperBundleID = "@@HELPER_BUNDLE_ID@@"
 let generatedMarketingVersion = "@@MARKETING_VERSION@@"
 let generatedBuildNumber = "@@CURRENT_PROJECT_VERSION@@"

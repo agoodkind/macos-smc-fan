@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Enable the unannotated log interpolation for the compiler check.
-# The exit trap disables the example again.
+# Enable unannotated log interpolation for this compiler check.
+# Restore its compile guard on exit.
 
 set -e
 

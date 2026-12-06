@@ -11,7 +11,7 @@ import Nimble
 import SMCFanXPCClient
 import XCTest
 
-/// Run `sudo make test-integration` to exercise the registered helper on supported hardware.
+/// Run `sudo make test-integration` to exercise a registered helper on supported hardware.
 final class IntegrationTests: XCTestCase {
   private var helperConnection: NSXPCConnection?
   private var hw: HardwareExpectations?
@@ -25,7 +25,7 @@ final class IntegrationTests: XCTestCase {
 
   private static let helperServiceName = "io.goodkind.smcfanhelper"
 
-  /// Check the system domain because an app can register its bundled helper with `SMAppService`.
+  /// Query launchd's system domain because an app can register its bundled helper with `SMAppService`.
   private static func helperDaemonIsRunning() -> Bool {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
@@ -176,9 +176,9 @@ final class IntegrationTests: XCTestCase {
 
   // MARK: - Batch Read Tests
 
-  /// Compare batch replies with individual reads from the helper that launchd registered.
-  /// A consumer app may supply an older helper. Skip the test if its batch read fails.
-  /// Uninstalling the helper here could reset other apps' Background Task Management registrations.
+  /// Compare batch and individual reads from a helper registered with launchd.
+  /// A consumer app may supply an older helper. Skip this test if its batch read fails.
+  /// Uninstalling a helper here could reset other apps' Background Task Management registrations.
   func testReadKeys_MatchesPerKeyReads_AndFlagsMissingKey() async throws {
     let client = SMCFanXPCClient(clientName: "smcfan-integration-test")
     try await client.open()
@@ -192,7 +192,7 @@ final class IntegrationTests: XCTestCase {
       expectedValues[key] = try await client.readKey(key)
     }
 
-    // Probe with a key that the same client just read successfully.
+    // Probe with a key this client just read successfully.
     do {
       _ = try await client.readKeys([existingKeys[0]])
     } catch {

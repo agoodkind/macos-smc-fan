@@ -10,7 +10,7 @@ import AppLog
 import Testing
 
 #if false
-  // The privacy check enables this block to compile an interpolation without a privacy argument.
+  // This compile check enables an interpolation without a privacy argument.
   func shouldNotCompile() {
     let log = AppLog.make(category: "Test")
     let name = "alice"

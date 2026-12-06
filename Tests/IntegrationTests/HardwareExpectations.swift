@@ -10,13 +10,13 @@ import Foundation
 
 /// To record expectations for a Mac model:
 ///
-/// 1. Run `sudo smcfan list` to read the fan count and RPM limits.
-/// 2. Read `F0md` and `F0Md` with `sudo smcfan read` to find the supported spelling.
-/// 3. Run `sudo smcfan read Ftst` to check whether the diagnostic key exists.
-/// 4. Run `sudo smcfan set 0 1000`, then `sudo smcfan list` to check the target below the reported minimum.
+/// 1. Run `sudo smcfan list` to read fan counts and RPM limits.
+/// 2. Read `F0md` and `F0Md` with `sudo smcfan read` to check which spelling works.
+/// 3. Run `sudo smcfan read Ftst` to check whether this diagnostic key exists.
+/// 4. Run `sudo smcfan set 0 1000`, then `sudo smcfan list` to see how firmware handles a target below its reported minimum.
 /// 5. Return fan 0 to automatic control with `sudo smcfan auto 0`.
-/// 6. Copy a plist in [Fixtures](Fixtures), use the `hw.model` identifier as its filename,
-///    and enter the observations for that model.
+/// 6. Copy a plist in [Fixtures](Fixtures), name it after this Mac's `hw.model` identifier,
+///    and enter its readings.
 struct HardwareExpectations: Codable, Sendable {
   let chipName: String
   let modelIdentifier: String
@@ -32,11 +32,11 @@ struct HardwareExpectations: Codable, Sendable {
   let rampFromIdleSeconds: TimeInterval
 }
 
-/// The fixture stores the case name as a string.
+/// Each fixture stores its case name as a string.
 enum BelowMinBehavior: Codable, Sendable {
-  /// The firmware raises a target below the reported minimum to that minimum.
+  /// Firmware raises a target below its reported minimum to that minimum.
   case clampedToMin
-  /// The firmware keeps the requested target below the reported minimum.
+  /// Firmware keeps a requested target below its reported minimum.
   case preserved
 
   init(from decoder: any Decoder) throws {
@@ -65,11 +65,11 @@ enum BelowMinBehavior: Codable, Sendable {
 }
 
 enum AutoModeTargetBehavior: Codable, Sendable {
-  /// The firmware reports the minimum RPM as the target.
+  /// Firmware uses its reported minimum RPM as its target.
   case minRPM
-  /// The firmware reports a target of zero.
+  /// Firmware reports a target of zero.
   case zero
-  /// The target can be zero or the reported minimum RPM.
+  /// Firmware can report a target of zero or its minimum RPM.
   case zeroOrMinRPM
 
   init(from decoder: any Decoder) throws {
@@ -106,7 +106,7 @@ enum AutoModeTargetBehavior: Codable, Sendable {
 
 extension HardwareExpectations {
 
-  /// Return nil if the model lacks a fixture or the test cannot read or decode it.
+  /// Return nil if this model lacks a fixture or setup cannot read or decode its contents.
   static func detect() -> HardwareExpectations? {
     let model = currentModel
     let fixturesDir = URL(fileURLWithPath: #filePath)

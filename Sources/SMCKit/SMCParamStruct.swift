@@ -13,7 +13,7 @@ private let hexRadix = 16
 
 // MARK: - SMC Command
 
-/// SMC requests use these values for the IOKit selector and the command byte.
+/// These values identify an IOKit selector and SMC request commands.
 public enum SMCCommand: UInt8 {
   case kernelIndex = 2
   case readBytes = 5
@@ -50,7 +50,7 @@ public enum SMCError: LocalizedError, Sendable {
 
 // MARK: - SMC Result Code
 
-/// The VirtualSMC SDK documents the firmware codes in the `result` field.
+/// VirtualSMC documents firmware status codes for `SMCParamStruct.result`.
 /// IOKit reports its own status separately.
 public enum SMCResultCode: UInt8, CustomStringConvertible, Sendable {
   case badArgumentError = 0x89

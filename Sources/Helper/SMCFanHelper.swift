@@ -25,7 +25,7 @@ public final class SMCFanHelper: NSObject, NSXPCListenerDelegate, SMCFanHelperPr
   private var fanVerifyTasks: [UInt: Task<Void, Never>] = [:]
   private let arbitrator = FanArbitrator()
 
-  /// Identify the caller by its XPC connection when checking fan ownership.
+  /// Identify each caller by its XPC connection when checking fan ownership.
   private var callerID: ObjectIdentifier? {
     guard let conn = NSXPCConnection.current() else { return nil }
     return ObjectIdentifier(conn)

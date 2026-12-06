@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check that the smoke test logged every expected category.
+# Check smoke test output for every expected category.
 # Usage: ./Scripts/assert-categories-covered.sh <smoke.ndjson> <expected-categories.txt>
 
 set -e

@@ -12,27 +12,27 @@ import SMCKit
 
 private let log = AppLog.make(category: "FanControl")
 
-/// The controller allows firmware time to process `Ftst` before the first manual mode write.
+/// Allow firmware time to process `Ftst` before attempting a manual mode write.
 private let ftstSettleDelaySeconds: TimeInterval = 0.5
 private let ftstSettleDelayNanoseconds: UInt64 = 500_000_000
-/// The controller waits between attempts to write the fan mode key.
+/// Wait between attempts to write a fan mode key.
 private let ftstRetryDelaySeconds: TimeInterval = 0.1
 private let ftstRetryDelayNanoseconds: UInt64 = 100_000_000
 
 // MARK: - Fan Control Strategy
 
-/// The strategy identifies the write sequence that enabled manual fan control.
+/// Each case identifies which write sequence enabled manual fan control.
 public enum FanControlStrategy: Sendable {
-  /// The SMC accepted the first write to the fan mode key.
+  /// A direct write enabled manual fan control.
   case direct
 
-  /// The controller set the force test flag (`Ftst`) before retrying the fan mode write.
+  /// Manual control succeeded after setting `Ftst` and retrying a mode write.
   case ftstUnlock
 }
 
 // MARK: - Fan Controller
 
-/// Use the controller to enable manual fan control and reset the force test flag.
+/// Use this controller to enable manual fan control and reset `Ftst`.
 public class FanController {
   public let connection: SMCConnection
   public let config: SMCHardwareConfig
@@ -49,7 +49,7 @@ public class FanController {
 
   // MARK: - Control Operations
 
-  /// Try a direct mode write first. If the write fails and the force test flag exists, use the flag to unlock the fan.
+  /// Try a direct mode write first. If it fails and `Ftst` exists, use `Ftst` to unlock manual control.
   public func enableManualMode(fanIndex: Int) throws -> FanControlStrategy {
     let modeKey = SMCFanKey.key(config.modeKeyFormat, fan: fanIndex)
 
@@ -75,7 +75,7 @@ public class FanController {
     return .ftstUnlock
   }
 
-  /// Set `Ftst` and retry the manual mode write. The calling thread waits between attempts.
+  /// Set `Ftst` and retry writing manual mode. Each wait blocks its calling thread.
   public func unlockFanControlSync(
     fanIndex: Int = 0,
     maxRetries: Int = 100,
@@ -119,7 +119,7 @@ public class FanController {
     throw SMCError.timeout
   }
 
-  /// Set `Ftst` and retry the manual mode write. The task suspends between attempts.
+  /// Set `Ftst` and retry writing manual mode. Each wait suspends its calling task.
   public func unlockFanControl(
     fanIndex: Int = 0,
     maxRetries: Int = 100,
@@ -163,7 +163,7 @@ public class FanController {
     throw SMCError.timeout
   }
 
-  /// Clear the force test flag.
+  /// Clear `Ftst` to disable force test mode.
   public func resetFanControl() throws {
     log.debug("fan.ftst.reset value=0")
     try connection.writeKey(SMCFanKey.forceTest, bytes: [0])
