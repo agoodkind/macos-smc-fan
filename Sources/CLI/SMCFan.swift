@@ -12,13 +12,12 @@ import SMCFanProtocol
 
 private let log = AppLog.make(category: "XPCClient")
 
-/// Exit code used for CLI usage errors such as a missing argument value.
 private let usageErrorExitCode: Int32 = 2
-/// The `set` command requires a fan index and an RPM target.
+/// `set` requires a fan index and an RPM target.
 private let setCommandArgumentCount = 2
 
-/// Stores a parsed command, its positional arguments, and write priority.
-/// Interactive CLI writes default to high priority and can preempt lower priority clients, including daemons.
+/// Parsed CLI invocation: a command, its positional arguments, and the
+/// write priority (default high so ad hoc CLI writes preempt daemons).
 struct CLIInvocation {
   var command: String?
   var positional: [String] = []

@@ -11,18 +11,13 @@ import Nimble
 import SMCFanXPCClient
 import XCTest
 
-/// Integration tests that require the helper daemon to be installed and running
-/// These tests interact with actual hardware and require root privileges
-///
-/// Run via: sudo make test-integration
-/// NOT via: swift test (these will be skipped)
+/// These integration tests use real fan hardware and a helper registered with launchd.
+/// Run `sudo make test-integration`. Without root privileges, setup skips these tests.
 final class IntegrationTests: XCTestCase {
   private var helperConnection: NSXPCConnection?
   private var hw: HardwareExpectations?
 
-  /// Non-optional accessor for `hw`, which `setUpWithError` always assigns
-  /// before any test body runs. Mirrors the previous implicitly-unwrapped
-  /// optional's crash-on-nil contract.
+  /// `setUpWithError` loads model expectations before running a test or skips unsupported hardware.
   private var expectations: HardwareExpectations {
     guard let hw else {
       preconditionFailure("hw not set; setUpWithError must run before tests")
@@ -30,12 +25,10 @@ final class IntegrationTests: XCTestCase {
     return hw
   }
 
-  /// Mach service name of the privileged helper, however it was installed.
   private static let helperServiceName = "io.goodkind.smcfanhelper"
 
-  /// True when launchd has the helper daemon registered in the system domain.
-  /// Covers both install shapes: a standalone `make install`, and a consumer
-  /// app registering the same daemon through `SMAppService`.
+  /// Query launchd's system domain for both installation methods: `make install` installs
+  /// a standalone helper, and apps such as Fan Curve register a bundled helper with `SMAppService`.
   private static func helperDaemonIsRunning() -> Bool {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
@@ -69,12 +62,6 @@ final class IntegrationTests: XCTestCase {
     fputs("[setup] Hardware: \(detected.chipName) (\(detected.modelIdentifier))\n", stderr)
     fflush(stderr)
 
-    // What these tests actually need is a reachable helper daemon, not a
-    // particular install layout. A standalone /Applications/SMCFanHelper.app
-    // is only one way to get one: a consumer app such as Fan Curve registers
-    // the same daemon with SMAppService from inside its own bundle, and then
-    // no standalone app exists. Checking for the app bundle silently skipped
-    // this entire suite on such machines. Ask launchd instead.
     guard Self.helperDaemonIsRunning() else {
       throw XCTSkip(
         "Helper daemon \(Self.helperServiceName) is not registered with launchd. "
@@ -83,14 +70,12 @@ final class IntegrationTests: XCTestCase {
       )
     }
 
-    // Reset all fans to auto before each test
     Self.resetAllFansToAuto()
     logThermalState("before")
   }
 
   override func tearDown() {
     logThermalState("after")
-    // Reset all fans to auto after each test
     Self.resetAllFansToAuto()
     helperConnection?.invalidate()
     helperConnection = nil
@@ -98,17 +83,13 @@ final class IntegrationTests: XCTestCase {
   }
 
   // MARK: - SMC Key Diagnostics
-  // These run first (alphabetical) and catch hardware-level issues
-  // before any fan control tests. If these fail, the rest will too,
-  // and the output tells you exactly why.
 
+  // Alphabetical ordering puts these `testA_` diagnostics before fan control tests.
   func testA_SMCKeyDiscovery() {
-    // Probe individual keys to detect casing and availability.
-    // This catches the F0Md vs F0md issue without using the `keys` enumeration command.
+    // Individual reads check mode key spelling independently of key enumeration.
     let fnumResult = runCLISync(["read", "FNum"])
     expect(fnumResult.exitCode).to(equal(0), description: "FNum key must exist")
 
-    // Check which mode key variant exists
     let lowerResult = runCLISync(["read", "F0md"])
     let upperResult = runCLISync(["read", "F0Md"])
     let hasLowerMode = lowerResult.exitCode == 0
@@ -118,7 +99,6 @@ final class IntegrationTests: XCTestCase {
     expect(hasLowerMode || hasUpperMode).to(
       beTrue(), description: "Neither F0md nor F0Md found. Fan mode key missing from SMC.")
 
-    // Verify against hardware expectations
     if expectations.modeKeyFormat == "F%dmd" {
       expect(hasLowerMode).to(
         beTrue(), description: "[\(expectations.chipName)] Expected lowercase mode key")
@@ -127,7 +107,7 @@ final class IntegrationTests: XCTestCase {
         beTrue(), description: "[\(expectations.chipName)] Expected uppercase mode key")
     }
 
-    // Check Ftst: fetchKeyInfo throws on notFound, so read exits non-zero when key absent
+    // A missing key makes `fetchKeyInfo` throw and `smcfan read` exit unsuccessfully.
     let ftstResult = runCLISync(["read", "Ftst"])
     let hasFtst = ftstResult.exitCode == 0
     fputs("[test] Ftst available: \(hasFtst) (exitCode=\(ftstResult.exitCode))\n", stderr)
@@ -147,8 +127,7 @@ final class IntegrationTests: XCTestCase {
   }
 
   func testA_SMCReadKeyInfo() {
-    // Verify readKeyInfo succeeds for all expected fan keys.
-    // If this fails with SmcNotFound (0x84), the key name is wrong.
+    // A SmcNotFound response (0x84) means this Mac does not expose that key.
     let expectedKeys = ["FNum", "F0Ac", "F0Tg", "F0Mn", "F0Mx"]
 
     for key in expectedKeys {
@@ -158,7 +137,6 @@ final class IntegrationTests: XCTestCase {
         description: "readKeyInfo(\(key)) failed. exit=\(result.exitCode) output=\(result.output)")
     }
 
-    // Mode key: try both casings, at least one must work
     let lowerResult = runCLISync(["read", "F0md"])
     let upperResult = runCLISync(["read", "F0Md"])
     let modeReadable = lowerResult.exitCode == 0 || upperResult.exitCode == 0
@@ -170,12 +148,9 @@ final class IntegrationTests: XCTestCase {
   }
 
   func testA_HardwareDetectionLogs() {
-    // Verify the helper logs hardware detection on startup.
-    // The helper output should contain detection results.
     let result = runCLISync(["list"])
     expect(result.exitCode).to(equal(0), description: "list command failed")
 
-    // Check that hardware detection ran and reported
     let output = result.output
     let hasDetection = output.contains("detectHardwareKeys") || output.contains("modeKey=")
     if hasDetection {
@@ -184,7 +159,6 @@ final class IntegrationTests: XCTestCase {
       print("Note: hardware detection logs not visible in CLI output (check os_log)")
     }
 
-    // The list output itself validates that reads work
     expect(output.contains("Fans:")).to(beTrue(), description: "list should show fan count")
     expect(output.contains("Min:")).to(beTrue(), description: "list should show min RPM")
     expect(output.contains("Max:")).to(beTrue(), description: "list should show max RPM")
@@ -202,7 +176,6 @@ final class IntegrationTests: XCTestCase {
     )
     connection.resume()
 
-    // Connection should not be nil
     expect(connection) != nil
 
     connection.invalidate()
@@ -210,17 +183,10 @@ final class IntegrationTests: XCTestCase {
 
   // MARK: - Batch Read Tests
 
-  /// Exercises `smcReadKeys` through the same `SMCFanXPCClient` the Fan Curve
-  /// agent uses, comparing it against calling `readKey` once per key.
-  ///
-  /// The daemon under test is whichever build launchd currently has registered,
-  /// which on a developer machine is often a consumer app's copy rather than
-  /// this checkout. A daemon predating `smcReadKeys` does not answer that
-  /// selector at all, so this probes for it first and skips with an upgrade
-  /// message instead of failing for a stale-install reason. Reinstalling here
-  /// is not an option: `make uninstall-helper` runs `sfltool resetbtm`, which
-  /// resets Background Task Management for the whole machine and unregisters
-  /// every consumer app's daemon.
+  /// Compare `smcReadKeys` with individual `readKey` calls through `SMCFanXPCClient`, as Fan Curve uses it.
+  /// An app can register an older helper that lacks `smcReadKeys`. Probe before comparing results.
+  /// Avoid reinstalling a helper here: `make uninstall-helper` runs `sfltool resetbtm`, which
+  /// resets Background Task Management registrations for other apps on this Mac.
   func testReadKeys_MatchesPerKeyReads_AndFlagsMissingKey() async throws {
     let client = SMCFanXPCClient(clientName: "smcfan-integration-test")
     try await client.open()
@@ -234,9 +200,7 @@ final class IntegrationTests: XCTestCase {
       expectedValues[key] = try await client.readKey(key)
     }
 
-    // Probe with a key every machine has. A per-key read of the same key just
-    // succeeded, so the connection is live and a throw here means the
-    // registered daemon does not implement smcReadKeys.
+    // Probe with a key this client just read successfully.
     do {
       _ = try await client.readKeys([existingKeys[0]])
     } catch {
@@ -280,7 +244,6 @@ final class IntegrationTests: XCTestCase {
     runCLI(["list"]) { output, exitCode in
       expect(exitCode).to(equal(0), description: "CLI should exit with 0")
 
-      // Parse "Fans: X" from output
       if let match = output.range(of: "Fans: (\\d+)", options: .regularExpression) {
         let numberStr = output[match].dropFirst(6)
         fanCount = UInt(numberStr) ?? 0
@@ -300,7 +263,6 @@ final class IntegrationTests: XCTestCase {
     runCLI(["list"]) { output, exitCode in
       expect(exitCode) == 0
 
-      // Should contain RPM info
       expect(output.contains("RPM")).to(beTrue(), description: "Output should contain RPM values")
       expect(output.contains("Min:")).to(beTrue(), description: "Output should contain min RPM")
       expect(output.contains("Max:")).to(beTrue(), description: "Output should contain max RPM")
@@ -324,10 +286,8 @@ final class IntegrationTests: XCTestCase {
 
     wait(for: [expectation], timeout: 15.0)
 
-    // Verify the change
     let verifyExpectation = XCTestExpectation(description: "Verify RPM")
 
-    // Wait for fan to ramp up
     Thread.sleep(forTimeInterval: 2.0)
 
     runCLI(["list"]) { output, exitCode in
@@ -339,8 +299,7 @@ final class IntegrationTests: XCTestCase {
     wait(for: [verifyExpectation], timeout: 10.0)
   }
 
-  /// Exercises the same condition as SMCFanHelper.verifyFanSpeed: actual RPM
-  /// reaches target within 10% within 30s after set.
+  /// Match `SMCFanHelper.verifyFanSpeed`: allow 30 seconds for actual RPM to come within 10% of target RPM.
   func testFanSpeedVerification_ActualReachesTargetWithinTolerance() {
     let targetRPM: Float = 4_000
     let tolerance: Float = 0.10
@@ -373,12 +332,12 @@ final class IntegrationTests: XCTestCase {
 
       let diff = abs(actualRPM - targetRPM) / max(targetRPM, 1)
       if diff <= tolerance {
-        runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
+        runCLI(["auto", "0"]) { _, _ in }
         return
       }
     }
 
-    runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "0"]) { _, _ in }
     XCTFail(
       "Fan 0 actual RPM \(Int(actualRPM)) did not reach target \(Int(targetRPM)) within 10% after \(timeout)s"
     )
@@ -399,16 +358,13 @@ final class IntegrationTests: XCTestCase {
   // MARK: - Full Cycle Test
 
   func testFullCycle_SetAndReset() {
-    // 1. Get initial state
     let initialExpectation = XCTestExpectation(description: "Initial state")
     runCLI(["list"]) { output, _ in
-      // Just verify we can read
       expect(output.contains("Fan 0:")) == true
       initialExpectation.fulfill()
     }
     wait(for: [initialExpectation], timeout: 10.0)
 
-    // 2. Set to high RPM
     let setExpectation = XCTestExpectation(description: "Set high")
     runCLISet(["set", "0", "5500"]) { _, exitCode in
       expect(exitCode) == 0
@@ -416,7 +372,6 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [setExpectation], timeout: 15.0)
 
-    // 3. Wait and verify increase
     Thread.sleep(forTimeInterval: 3.0)
 
     let verifyExpectation = XCTestExpectation(description: "Verify high")
@@ -426,7 +381,6 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [verifyExpectation], timeout: 10.0)
 
-    // 4. Reset to auto
     let resetExpectation = XCTestExpectation(description: "Reset")
     runCLI(["auto", "0"]) { _, exitCode in
       expect(exitCode) == 0
@@ -438,15 +392,12 @@ final class IntegrationTests: XCTestCase {
   // MARK: - Independent Fan Control Tests
 
   func testIndependentFanControl_SetFan1DoesNotAffectFan0() {
-    // First reset both fans to auto
-    runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
-    runCLI(["auto", "1"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "0"]) { _, _ in }
+    runCLI(["auto", "1"]) { _, _ in }
     Thread.sleep(forTimeInterval: 3.0)
 
-    // Get initial state of Fan 0
     let initialExpectation = XCTestExpectation(description: "Initial state")
     runCLI(["list"]) { output, _ in
-      // Verify Fan 0 exists and is in Auto mode
       expect(output.contains("Fan 0:")).to(beTrue(), description: "Should have Fan 0")
       initialExpectation.fulfill()
     }
@@ -460,10 +411,8 @@ final class IntegrationTests: XCTestCase {
     wait(for: [setExpectation], timeout: 15.0)
     Thread.sleep(forTimeInterval: 2.0)
 
-    // Verify Fan 0 is still in Auto mode
     let verifyExpectation = XCTestExpectation(description: "Verify independence")
     runCLI(["list"]) { output, _ in
-      // Check Fan 0 line specifically
       let lines = output.components(separatedBy: "\n")
       for line in lines {
         if line.contains("Fan 0:") {
@@ -484,8 +433,7 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [verifyExpectation], timeout: 10.0)
 
-    // Cleanup
-    runCLI(["auto", "1"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "1"]) { _, _ in }
   }
 
   func testIndependentFanControl_BothFansManualDifferentSpeeds() {
@@ -504,7 +452,6 @@ final class IntegrationTests: XCTestCase {
     wait(for: [set1Expectation], timeout: 15.0)
     Thread.sleep(forTimeInterval: 2.0)
 
-    // Verify both fans have independent targets
     let verifyExpectation = XCTestExpectation(description: "Verify targets")
     runCLI(["list"]) { output, _ in
       let lines = output.components(separatedBy: "\n")
@@ -530,17 +477,15 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [verifyExpectation], timeout: 10.0)
 
-    // Cleanup
-    runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
-    runCLI(["auto", "1"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "0"]) { _, _ in }
+    runCLI(["auto", "1"]) { _, _ in }
   }
 
   func testPartialAutoMode_OneFanAutoOneManual() {
-    runCLISet(["set", "0", "5000"]) { _, _ in /* result intentionally ignored */ }
-    runCLISet(["set", "1", "5000"]) { _, _ in /* result intentionally ignored */ }
+    runCLISet(["set", "0", "5000"]) { _, _ in }
+    runCLISet(["set", "1", "5000"]) { _, _ in }
     Thread.sleep(forTimeInterval: 2.0)
 
-    // Set Fan 1 to auto, Fan 0 stays manual
     let autoExpectation = XCTestExpectation(description: "Set Fan 1 auto")
     runCLI(["auto", "1"]) { _, exitCode in
       expect(exitCode) == 0
@@ -549,7 +494,6 @@ final class IntegrationTests: XCTestCase {
     wait(for: [autoExpectation], timeout: 15.0)
     Thread.sleep(forTimeInterval: 2.0)
 
-    // Verify Fan 0 is still manual, Fan 1 is auto
     let verifyExpectation = XCTestExpectation(description: "Verify partial auto")
     runCLI(["list"]) { output, _ in
       let lines = output.components(separatedBy: "\n")
@@ -569,15 +513,13 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [verifyExpectation], timeout: 10.0)
 
-    // Cleanup
-    runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "0"]) { _, _ in }
   }
 
   func testSystemModeRestoration_AllFansAuto() {
-    runCLISet(["set", "0", "5000"]) { _, _ in /* result intentionally ignored */ }
+    runCLISet(["set", "0", "5000"]) { _, _ in }
     Thread.sleep(forTimeInterval: 2.0)
 
-    // Set back to auto
     let autoExpectation = XCTestExpectation(description: "Set auto")
     runCLI(["auto", "0"]) { _, exitCode in
       expect(exitCode) == 0
@@ -585,10 +527,9 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [autoExpectation], timeout: 15.0)
 
-    // Wait for thermalmonitord to reclaim control
+    // Allow time for thermalmonitord to resume automatic control.
     Thread.sleep(forTimeInterval: 5.0)
 
-    // Verify fans are in auto mode. Target depends on thermal state and hardware.
     let verifyExpectation = XCTestExpectation(description: "Verify system mode")
     runCLI(["list"]) { [expectations] output, _ in
       expect(output.contains("Mode: Auto")).to(
@@ -621,7 +562,6 @@ final class IntegrationTests: XCTestCase {
   // MARK: - Edge Case Tests
 
   func testSetZeroRPM_ManualStop() {
-    // Setting 0 RPM should stop the fan completely while keeping manual mode
     let setExpectation = XCTestExpectation(description: "Set 0 RPM")
     runCLISet(["set", "0", "0"]) { _, exitCode in
       expect(exitCode) == 0
@@ -636,7 +576,6 @@ final class IntegrationTests: XCTestCase {
       for line in lines where line.contains("Fan 0:") {
         expect(line.contains("Target: 0")).to(beTrue(), description: "Target should be 0")
         expect(line.contains("Mode: Manual")).to(beTrue(), description: "Mode should be Manual")
-        // RPM should be 0 or very close
         if let match = line.range(of: "Fan 0: (\\d+) RPM", options: .regularExpression) {
           let rpmStr = String(line[match])
             .replacingOccurrences(of: "Fan 0: ", with: "")
@@ -650,9 +589,8 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [verifyExpectation], timeout: 10.0)
 
-    // Cleanup
-    runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
-    runCLI(["auto", "1"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "0"]) { _, _ in }
+    runCLI(["auto", "1"]) { _, _ in }
     Thread.sleep(forTimeInterval: 3.0)
   }
 
@@ -696,8 +634,8 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [verifyExpectation], timeout: 10.0)
 
-    runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
-    runCLI(["auto", "1"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "0"]) { _, _ in }
+    runCLI(["auto", "1"]) { _, _ in }
     Thread.sleep(forTimeInterval: 3.0)
   }
 
@@ -730,9 +668,8 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [verifyExpectation], timeout: 10.0)
 
-    // Cleanup
-    runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
-    runCLI(["auto", "1"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "0"]) { _, _ in }
+    runCLI(["auto", "1"]) { _, _ in }
     Thread.sleep(forTimeInterval: 3.0)
   }
 
@@ -743,8 +680,8 @@ final class IntegrationTests: XCTestCase {
       )
     }
 
-    runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
-    runCLI(["auto", "1"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "0"]) { _, _ in }
+    runCLI(["auto", "1"]) { _, _ in }
     Thread.sleep(forTimeInterval: 5.0)
 
     let initialExpectation = XCTestExpectation(description: "Initial idle")
@@ -790,19 +727,17 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [verifyExpectation], timeout: 10.0)
 
-    runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
-    runCLI(["auto", "1"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "0"]) { _, _ in }
+    runCLI(["auto", "1"]) { _, _ in }
     Thread.sleep(forTimeInterval: 3.0)
   }
 
   // MARK: - State Transition Tests
 
-  /// Tests state transitions as defined in research/test_transitions.sh
-  /// Records transition times and verifies state changes
+  /// Measure elapsed time from issuing a command until polling finishes, including fan spin-up.
   func testTransition_AutoToManual() {
-    // Start from clean auto state
-    runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
-    runCLI(["auto", "1"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "0"]) { _, _ in }
+    runCLI(["auto", "1"]) { _, _ in }
     Thread.sleep(forTimeInterval: 3.0)
 
     let expectation = XCTestExpectation(description: "Auto to Manual")
@@ -819,7 +754,6 @@ final class IntegrationTests: XCTestCase {
     let transitionTime = (CFAbsoluteTimeGetCurrent() - startTime) * 1_000
     print("Transition time (Auto → Manual): \(Int(transitionTime))ms")
 
-    // Verify Fan 1 is now in Manual mode
     let verifyExpectation = XCTestExpectation(description: "Verify Manual")
     runCLI(["list"]) { output, _ in
       let lines = output.components(separatedBy: "\n")
@@ -832,14 +766,12 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [verifyExpectation], timeout: 10.0)
 
-    // Cleanup
-    runCLI(["auto", "1"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "1"]) { _, _ in }
   }
 
   func testTransition_BothFansManual() {
-    // Start from clean auto state
-    runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
-    runCLI(["auto", "1"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "0"]) { _, _ in }
+    runCLI(["auto", "1"]) { _, _ in }
     Thread.sleep(forTimeInterval: 3.0)
 
     let set1Expectation = XCTestExpectation(description: "Set Fan 1")
@@ -862,7 +794,6 @@ final class IntegrationTests: XCTestCase {
     let transitionTime = (CFAbsoluteTimeGetCurrent() - startTime) * 1_000
     print("Transition time (Partial → Both Manual): \(Int(transitionTime))ms")
 
-    // Verify both fans are in Manual mode with different targets
     let verifyExpectation = XCTestExpectation(description: "Verify both manual")
     runCLI(["list"]) { output, _ in
       let lines = output.components(separatedBy: "\n")
@@ -882,17 +813,15 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [verifyExpectation], timeout: 10.0)
 
-    // Cleanup
-    runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
-    runCLI(["auto", "1"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "0"]) { _, _ in }
+    runCLI(["auto", "1"]) { _, _ in }
   }
 
   func testTransition_PartialAuto() {
-    runCLISet(["set", "0", "6000"]) { _, _ in /* result intentionally ignored */ }
-    runCLISet(["set", "1", "5000"]) { _, _ in /* result intentionally ignored */ }
+    runCLISet(["set", "0", "6000"]) { _, _ in }
+    runCLISet(["set", "1", "5000"]) { _, _ in }
     Thread.sleep(forTimeInterval: 3.0)
 
-    // Return Fan 1 to auto (Fan 0 still manual)
     let startTime = CFAbsoluteTimeGetCurrent()
     let autoExpectation = XCTestExpectation(description: "Set Fan 1 auto")
     runCLI(["auto", "1"]) { _, exitCode in
@@ -905,7 +834,6 @@ final class IntegrationTests: XCTestCase {
     let transitionTime = (CFAbsoluteTimeGetCurrent() - startTime) * 1_000
     print("Transition time (Both Manual → Partial Auto): \(Int(transitionTime))ms")
 
-    // Verify Fan 0 is Manual, Fan 1 is Auto
     let verifyExpectation = XCTestExpectation(description: "Verify partial auto")
     runCLI(["list"]) { output, _ in
       let lines = output.components(separatedBy: "\n")
@@ -922,15 +850,14 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [verifyExpectation], timeout: 10.0)
 
-    // Cleanup
-    runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "0"]) { _, _ in }
   }
 
+  /// Returning a single remaining manual fan to automatic allows a helper using `Ftst` to clear it.
   func testTransition_SystemModeRestored() {
-    runCLISet(["set", "0", "5000"]) { _, _ in /* result intentionally ignored */ }
+    runCLISet(["set", "0", "5000"]) { _, _ in }
     Thread.sleep(forTimeInterval: 2.0)
 
-    // Return last fan to auto (should trigger Ftst=0)
     let startTime = CFAbsoluteTimeGetCurrent()
     let autoExpectation = XCTestExpectation(description: "Set Fan 0 auto")
     runCLI(["auto", "0"]) { _, exitCode in
@@ -939,13 +866,11 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [autoExpectation], timeout: 15.0)
 
-    // Wait for thermalmonitord to reclaim control
     Thread.sleep(forTimeInterval: 5.0)
 
     let transitionTime = (CFAbsoluteTimeGetCurrent() - startTime) * 1_000
     print("Transition time (Manual → System Mode): \(Int(transitionTime))ms")
 
-    // Verify fans are in auto mode
     let verifyExpectation = XCTestExpectation(description: "Verify system mode")
     runCLI(["list"]) { output, _ in
       expect(output.contains("Mode: Auto")).to(beTrue(), description: "Fans should be in Auto mode")
@@ -954,8 +879,9 @@ final class IntegrationTests: XCTestCase {
     wait(for: [verifyExpectation], timeout: 10.0)
   }
 
+  /// Changing a manual target skips mode switching and any `Ftst` unlock delay.
   func testTransition_ManualToManual_Fast() {
-    runCLISet(["set", "0", "4000"]) { _, _ in /* result intentionally ignored */ }
+    runCLISet(["set", "0", "4000"]) { _, _ in }
     Thread.sleep(forTimeInterval: 2.0)
 
     let startTime = CFAbsoluteTimeGetCurrent()
@@ -970,13 +896,10 @@ final class IntegrationTests: XCTestCase {
     let transitionTime = (CFAbsoluteTimeGetCurrent() - startTime) * 1_000
     print("Transition time (Manual → Manual): \(Int(transitionTime))ms")
 
-    // Manual-to-manual should be faster than auto-to-manual
-    // since Ftst is already set
     expect(transitionTime).to(
       beLessThan(30_000),
       description: "Manual-to-manual transition should complete within 30s")
 
-    // Verify new target
     let verifyExpectation = XCTestExpectation(description: "Verify new target")
     runCLI(["list"]) { output, _ in
       let lines = output.components(separatedBy: "\n")
@@ -987,16 +910,15 @@ final class IntegrationTests: XCTestCase {
     }
     wait(for: [verifyExpectation], timeout: 10.0)
 
-    // Cleanup
-    runCLI(["auto", "0"]) { _, _ in /* result intentionally ignored */ }
-    runCLI(["auto", "1"]) { _, _ in /* result intentionally ignored */ }
+    runCLI(["auto", "0"]) { _, _ in }
+    runCLI(["auto", "1"]) { _, _ in }
   }
 
   // MARK: - Transition Helper
 
-  /// Poll until fan RPMs stabilize within tolerance (3 consecutive readings within 50 RPM).
-  /// Compares mode and RPM values rather than exact string output, since RPM fluctuates
-  /// by ~10-20 RPM per reading at steady state.
+  /// Allow for steady fan speeds that vary by about 10 to 20 RPM between readings.
+  /// Stop after three consecutive comparisons with matching modes and speeds within 50 RPM,
+  /// or after `maxPolls` readings.
   private func waitForStateStable(maxPolls: Int = 30, pollInterval: TimeInterval = 0.5) {
     var previousRPMs: [Int] = []
     var previousModes: [String] = []
@@ -1055,7 +977,6 @@ final class IntegrationTests: XCTestCase {
     let expectation = XCTestExpectation(description: "Invalid fan")
 
     runCLI(["set", "99", "4000"]) { _, exitCode in
-      // Should fail gracefully
       expect(exitCode).toNot(equal(0), description: "Should fail for invalid fan index")
       expectation.fulfill()
     }
@@ -1131,11 +1052,12 @@ final class IntegrationTests: XCTestCase {
 
   private static var cliPath: String {
     let fileURL = URL(fileURLWithPath: #filePath)
+    // From this source file, traverse IntegrationTests and Tests to find Products at repository root.
     let repoRoot =
       fileURL
-      .deletingLastPathComponent()  // IntegrationTests.swift -> IntegrationTests/
-      .deletingLastPathComponent()  // IntegrationTests/ -> Tests/
-      .deletingLastPathComponent()  // Tests/ -> repo root
+      .deletingLastPathComponent()
+      .deletingLastPathComponent()
+      .deletingLastPathComponent()
     return repoRoot.appendingPathComponent("Products").appendingPathComponent("smcfan").path
   }
 

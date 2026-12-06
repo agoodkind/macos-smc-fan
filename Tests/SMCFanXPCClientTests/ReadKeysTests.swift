@@ -5,11 +5,8 @@
 //  Created by Alexander Goodkind <alex@goodkind.io> on 2026-07-27.
 //  Copyright © 2026, all rights reserved.
 //
-//  Unit tests for the reply-array contract `readKeys` enforces before
-//  pairing each requested key with its result. No live helper is needed:
-//  `buildKeyReadResults` is the pure pairing/validation step pulled out of
-//  the XPC reply closure.
-//
+//  `readKeys` uses `buildKeyReadResults` to validate XPC reply arrays and pair each key
+//  with its result. These tests exercise that step without a live helper.
 
 import Testing
 

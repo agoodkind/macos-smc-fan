@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# Scripts/assert-categories-covered.sh
-#
-# Guard C helper: verifies that every category in expected-categories.txt
-# appears at least once in a smoke-run NDJSON file.
-#
+# Check smoke test output for every expected category.
 # Usage: ./Scripts/assert-categories-covered.sh <smoke.ndjson> <expected-categories.txt>
 
 set -e

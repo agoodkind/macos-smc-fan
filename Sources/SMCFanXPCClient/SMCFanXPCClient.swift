@@ -38,20 +38,18 @@ public struct SMCXPCTransportError: LocalizedError, Sendable {
 
 // MARK: - SMCXPCConnectionInvalidatedError
 
-/// Thrown when a request scope's connection was invalidated because the
-/// helper endpoint disappeared or the client shut down. Distinct from
-/// CancellationError, which only ever means the caller cancelled the work.
+/// A request scope reports this error if its helper connection becomes invalid or its client
+/// shuts down. Caller cancellation produces `CancellationError`.
 public struct SMCXPCConnectionInvalidatedError: LocalizedError, Sendable {
   public var errorDescription: String? {
     "SMC helper connection was invalidated"
   }
 
   public init() {
-    // Public no-op; this error type has no stored state.
   }
 }
 
-/// Thrown when a sync call exceeds its bounded wait.
+/// A synchronous request exceeded its time limit.
 public struct SMCXPCTimeoutError: LocalizedError, Sendable {
   public let label: String
   public let seconds: TimeInterval
@@ -66,9 +64,8 @@ public struct SMCXPCTimeoutError: LocalizedError, Sendable {
   }
 }
 
-/// A fan write was rejected by the helper because a higher priority owner
-/// currently holds that fan. The write did not land. Callers typically log
-/// this at debug and retry on the next tick.
+/// An active fan owner with higher priority prevented this write. Polling clients can log
+/// this conflict at debug level and retry on their next update.
 public struct SMCXPCConflictError: LocalizedError, Sendable {
   public let message: String
 
@@ -91,18 +88,13 @@ private final class SyncFanInfoBox: @unchecked Sendable {
 
 // MARK: - ResumeGuard
 
-/// Single use gate ensuring a closure runs exactly once. The per call proxy's
-/// error handler and the XPC reply can both fire in failure paths. The
-/// continuation or the semaphore must only receive exactly one signal.
-///
-/// Internal rather than private so tests in SMCFanXPCClientTests can verify
-/// the exactly once semantics directly.
+/// An XPC reply and its proxy error handler can both run for one request. Only one callback
+/// may resume its continuation or signal its semaphore. Internal access allows direct tests of this guarantee.
 final class ResumeGuard: @unchecked Sendable {
   private var fired = false
   private let lock = NSLock()
 
   init() {
-    // No stored state to configure; the guard starts un-fired.
   }
 
   func tryResume(_ action: () -> Void) {
@@ -216,7 +208,7 @@ final class RequestScopeState: @unchecked Sendable {
     return current
   }
 
-  /// Error matching why the scope became terminal, or nil while active.
+  /// Returns an error explaining why this scope ended, or `nil` while it remains active.
   var terminalError: Error? {
     lock.lock()
     let reason = terminalReason
@@ -331,25 +323,19 @@ public struct SMCFanXPCRequestScope: Sendable {
 
 // MARK: - Client
 
-/// XPC client for the privileged SMC fan helper.
+/// Use this client to send XPC requests to a privileged fan helper.
 ///
-/// Safe for long running daemons. Unscoped calls share one NSXPCConnection.
-/// Each request scope eagerly owns one isolated connection and becomes terminal
-/// after cancellation or invalidation. The shared unscoped connection is
-/// recreated lazily after invalidation. Every call uses a fresh per call proxy
-/// via `remoteObjectProxyWithErrorHandler`. A
-/// `ResumeGuard` ensures the continuation or semaphore receives exactly one
-/// signal, whether the reply or error handler fires first.
+/// Unscoped requests share one `NSXPCConnection`. After invalidation, a new request opens
+/// a replacement. Creating a request scope opens its own connection immediately. Cancellation
+/// or invalidation ends that scope. Each call obtains a fresh proxy with
+/// `remoteObjectProxyWithErrorHandler`. `ResumeGuard` accepts only one completion.
 ///
-/// Every write carries a priority. The helper arbitrates: higher priority
-/// preempts a current owner, lower priority is rejected with an
-/// `SMCXPCConflictError`. Ownership lapses on the helper's TTL. If a
-/// `clientName` was supplied at init, it is automatically re-registered
-/// on reconnect so ownership diagnostics in smcfan list remain useful.
+/// Every write specifies a priority. A higher priority preempts an active owner. A lower
+/// priority produces `SMCXPCConflictError`. Ownership expires after a timeout without writes.
+/// If initialization specified `clientName`, reconnection registers it again for ownership reports.
 public final class SMCFanXPCClient: @unchecked Sendable {
-  /// Default bounded wait for every sync call before `SMCXPCTimeoutError` is
-  /// thrown. Chosen so first call authorization on a fresh privileged
-  /// connection has room to complete.
+  /// Synchronous calls allow time for initial connection authorization and throw
+  /// `SMCXPCTimeoutError` if a reply takes longer than this interval.
   public static let defaultSyncTimeout: TimeInterval = 5.0
   public static let defaultIdentityTimeout: TimeInterval = 2.0
 
@@ -359,8 +345,7 @@ public final class SMCFanXPCClient: @unchecked Sendable {
     public let fanIndex: UInt
     public let clientName: String
     public let priority: Int
-    /// Seconds since the owner's last write, measured by the helper at
-    /// snapshot time.
+    /// Each snapshot reports how many seconds have passed since an owner's last write.
     public let secondsSinceLastWrite: TimeInterval
 
     public init(
@@ -443,9 +428,8 @@ public final class SMCFanXPCClient: @unchecked Sendable {
     }
   }
 
-  /// Explicit teardown for callers that need to release connections before
-  /// process exit. Safe to call more than once. Request scopes created after
-  /// shutdown are terminal and do not create connections.
+  /// Release all connections for this client. Callers can repeat shutdown safely.
+  /// After shutdown, new request scopes cannot open a connection.
   public func shutdown() {
     let connections = self.takeConnectionsForShutdown()
     for activeConnection in connections {
@@ -941,9 +925,7 @@ public final class SMCFanXPCClient: @unchecked Sendable {
     return try await self.call { proxy, reply in proxy.smcReadKey(key, reply: reply) }
   }
 
-  /// Result of a batched key read. `success` distinguishes a key that
-  /// legitimately does not exist on this machine from a read failure;
-  /// `error` is empty for successful entries.
+  /// A failed read includes an error message. A successful read includes an empty error string.
   public struct KeyReadResult: Sendable {
     public let key: String
     public let success: Bool
@@ -958,8 +940,7 @@ public final class SMCFanXPCClient: @unchecked Sendable {
     }
   }
 
-  /// Read multiple SMC keys in a single XPC round trip. Returns one
-  /// `KeyReadResult` per requested key, in request order.
+  /// Read multiple SMC keys in one XPC request. Return one `KeyReadResult` per requested key in request order.
   public func readKeys(_ keys: [String]) async throws -> [KeyReadResult] {
     try await self.ensureOpened()
     let conn = self.ensureConnection()
@@ -997,12 +978,8 @@ public final class SMCFanXPCClient: @unchecked Sendable {
     }
   }
 
-  /// Pairs each requested key with its reply, in request order. The reply is
-  /// positional, and `NSXPCInterface` enforces nothing about cross-array
-  /// lengths, so a helper that answers with a short array is a broken
-  /// contract, not a request for fewer keys; this throws instead of
-  /// truncating so that break is loud rather than silently mistaken for
-  /// missing keys.
+  /// Match reply arrays to requested keys by position. `NSXPCInterface` cannot check whether
+  /// their lengths match. Reject mismatched counts to distinguish malformed replies from failed key reads.
   static func buildKeyReadResults(
     keys: [String], successes: [Bool], values: [Float], errors: [String]
   ) throws -> [KeyReadResult] {
@@ -1474,9 +1451,8 @@ public final class SMCFanXPCClient: @unchecked Sendable {
     }
   }
 
-  /// Async helper for arbitrated writes. The reply is
-  /// `(Bool success, Bool preempted, String? error)`; preempted maps to
-  /// `SMCXPCConflictError`.
+  /// Interpret an asynchronous write reply as `(success, preempted, error)`. Throw
+  /// `SMCXPCConflictError` when `preempted` indicates a priority conflict.
   private func callArbitrated(
     opLabel: String,
     _ block:

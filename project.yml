@@ -58,23 +58,14 @@ targets:
         PRODUCT_NAME: SMCFanHelper
         EXECUTABLE_NAME: SMCFanInstaller
         INFOPLIST_FILE: $(DERIVED_FILE_DIR)/Generated/App-Info.plist
-        # Signing identity/team/style owned by swift-mk's XCODE_XCCONFIG_FILE override.
     postCompileScripts:
       - script: |
           HELPER_NAME="${HELPER_BUNDLE_ID}"
-          # Copy helper to LaunchServices
           mkdir -p "${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Contents/Library/LaunchServices"
           cp "${BUILT_PRODUCTS_DIR}/${HELPER_NAME}" \
             "${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Contents/Library/LaunchServices/"
-          # Codesign the copy in LaunchServices through swift-mk's canonical
-          # channel. There is no direct-codesign fallback: a build without the
-          # swift-mk binary fails so every signature comes from the one
-          # channel. Run make so the binary exists.
-          #
-          # swift.mk exports SWIFT_MK_BIN, so take the engine's own answer for
-          # where the binary is. CI builds one pooled toolchain binary and
-          # points SWIFT_MK_BIN at it instead of building a second copy under
-          # .make, so assuming .make/swift-mk fails there.
+          # Run make to obtain swift-mk before signing this copy.
+          # CI exports SWIFT_MK_BIN to reuse a shared toolchain binary outside this checkout.
           SWIFT_MK="${SWIFT_MK_BIN:-${SRCROOT}/.make/swift-mk}"
           if [ ! -x "${SWIFT_MK}" ]; then
             echo "Copy Helper and Plists: swift-mk not found at ${SWIFT_MK}; run make first" >&2
@@ -83,10 +74,9 @@ targets:
           SWIFT_MK_SIGN_IDENTITY="${EXPANDED_CODE_SIGN_IDENTITY}" "${SWIFT_MK}" \
             codesign-run --mode binary \
             "${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Contents/Library/LaunchServices/${HELPER_NAME}"
-          # Copy helper to MacOS (for SMAppService)
+          # SMAppService uses a helper in Contents/MacOS.
           cp "${BUILT_PRODUCTS_DIR}/${HELPER_NAME}" \
             "${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Contents/MacOS/"
-          # Copy generated daemon plist for SMAppService
           mkdir -p "${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Contents/Library/LaunchDaemons"
           cp "${DERIVED_FILE_DIR}/Generated/helper-daemon.plist" \
             "${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Contents/Library/LaunchDaemons/${HELPER_NAME}.plist"
@@ -120,7 +110,6 @@ targets:
       base:
         PRODUCT_NAME: $(HELPER_BUNDLE_ID)
         PRODUCT_BUNDLE_IDENTIFIER: $(HELPER_BUNDLE_ID)
-        # Signing identity/team/style owned by swift-mk's XCODE_XCCONFIG_FILE override.
         ENABLE_HARDENED_RUNTIME: true
         SKIP_INSTALL: true
         OTHER_LDFLAGS:
@@ -138,10 +127,8 @@ targets:
     platform: macOS
     templates:
       - CommonConfig
-    # CLI only. Common (the SMCFanProtocol module) and its Config come in through the
-    # SMCFanProtocol dependency, matching Package.swift. Inlining Sources/Common here
-    # would compile SMCFanProtocol's types a second time and clash with the copies
-    # SMCFanXPCClient links, so the CLI depends on the modules instead.
+    # Both smcfan and SMCFanXPCClient must use protocol types from SMCFanProtocol.
+    # Including Sources/Common here would compile duplicate protocol types.
     sources:
       - path: Sources/CLI
     dependencies:
@@ -156,5 +143,4 @@ targets:
     settings:
       base:
         PRODUCT_NAME: smcfan
-        # Signing identity/team/style owned by swift-mk's XCODE_XCCONFIG_FILE override.
         SKIP_INSTALL: true

@@ -10,7 +10,7 @@ import Foundation
 
 // MARK: - Fan Key Constants
 
-/// Well-known SMC keys for fan control
+/// Use these keys to read fan speeds and set fan targets and modes.
 public enum SMCFanKey {
   public static let count = "FNum"
   public static let actual = "F%dAc"
@@ -19,16 +19,15 @@ public enum SMCFanKey {
   public static let maximum = "F%dMx"
   public static let forceTest = "Ftst"
 
-  // Mode key casing varies across hardware generations.
-  // Probed at runtime; see SMCHardwareConfig.
+  // Mode key casing varies across hardware generations. `SMCHardwareConfig` probes both spellings as needed.
   public static let modeLower = "F%dmd"
   public static let modeUpper = "F%dMd"
 
-  /// Format a fan key template with the fan index
+  /// Format a fan key template with a zero-based fan index.
   /// - Parameters:
-  ///   - template: The key template (e.g., "F%dAc")
-  ///   - fan: The fan index
-  /// - Returns: The formatted key (e.g., "F0Ac")
+  ///   - template: A key template such as `F%dAc`.
+  ///   - fan: A zero-based fan index.
+  /// - Returns: A formatted key such as `F0Ac` for fan 0.
   public static func key(_ template: String, fan: Int) -> String {
     String(format: template, fan)
   }

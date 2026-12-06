@@ -1,7 +1,6 @@
-// Public identifiers committed as defaults; the optional local include AFTER
-// them lets a developer's gitignored local.xcconfig override any of them
-// (xcconfig assignment is last-write-wins). Signing identity and team arrive
-// from swift-mk (env or local.xcconfig); CI passes them as make variables.
+// Local settings take precedence because xcconfig uses its last assignment for each setting.
+// swift-mk reads signing identity and team from environment variables or local.xcconfig.
+// CI supplies these settings as Make variables.
 BUNDLE_ID_PREFIX = io.goodkind
 HELPER_BUNDLE_ID = io.goodkind.smcfanhelper
 APP_BUNDLE_ID = io.goodkind.SMCFanHelper

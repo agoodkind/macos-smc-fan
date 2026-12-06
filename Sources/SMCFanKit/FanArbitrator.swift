@@ -5,21 +5,13 @@
 //  Created by Alexander Goodkind <alex@goodkind.io> on 2026-04-21.
 //  Copyright © 2026, all rights reserved.
 //
-//  Pure priority arbitration for SMC fan writes. Owned by the privileged
-//  helper; clients never touch this type directly. Each connection is an
-//  ObjectIdentifier as far as this type cares. The helper supplies the
-//  actual NSXPCConnection identity at call time.
-//
 
 import AppLog
 import Foundation
 
 private let log = AppLog.make(category: "FanArbitrator")
 
-/// Per fan ownership record. An owner is whichever client most recently
-/// wrote to the fan at a priority at least as high as any incumbent.
-/// Ownership lapses after `ownerTTL` seconds without a further write. At
-/// that point any client may claim the fan regardless of priority.
+/// Each fan has one owner. A competing client can claim it at equal or higher priority.
 public struct FanOwnerState: Sendable {
   public let clientID: ObjectIdentifier
   public let clientName: String
@@ -39,7 +31,7 @@ public struct FanOwnerState: Sendable {
   }
 }
 
-/// One row in an ownership snapshot.
+/// Each row identifies a fan's owner and reports its claim age in seconds.
 public struct FanOwnershipSnapshotRow: Sendable {
   public let fanIndex: UInt
   public let clientName: String
@@ -64,10 +56,9 @@ public enum ClaimDecision: Sendable {
   case rejected(ownerName: String, ownerPriority: Int)
 }
 
-/// Pure state machine for fan ownership. No XPC, no threads. The caller
-/// passes a stable `clientID` (typically `ObjectIdentifier` of the
-/// `NSXPCConnection`) and an optional human readable name registered via
-/// `registerClientName`.
+/// `FanArbitrator` manages ownership inside a privileged helper without opening XPC connections
+/// or starting threads. Callers supply a stable `clientID`, typically an `ObjectIdentifier` for an
+/// `NSXPCConnection`, and can register a human-readable name with `registerClientName`.
 public final class FanArbitrator: @unchecked Sendable {
   private let ownerTTL: TimeInterval
   private let lock = NSLock()
@@ -81,14 +72,14 @@ public final class FanArbitrator: @unchecked Sendable {
     )
   }
 
-  /// Associate a human readable name with a client connection. Idempotent.
+  /// Associate a human-readable name with a client connection. Repeating a registration with identical values is safe.
   public func registerClientName(_ name: String, for id: ObjectIdentifier) {
     self.lock.lock()
     self.clientNames[id] = name
     self.lock.unlock()
   }
 
-  /// Drop all state for a disconnected client.
+  /// Remove a disconnected client's name and release its fans.
   public func cleanupClient(id: ObjectIdentifier) {
     self.lock.lock()
     let name = self.clientNames.removeValue(forKey: id) ?? "<unknown>"
@@ -105,9 +96,8 @@ public final class FanArbitrator: @unchecked Sendable {
     }
   }
 
-  /// Release ownership of a single fan if the caller owns it. Used after
-  /// an accepted setFanAuto so the fan's ownership clears immediately
-  /// rather than waiting for the TTL.
+  /// Release ownership of a single fan if its caller owns it. An accepted `setFanAuto`
+  /// releases ownership immediately, before `ownerTTL` expires.
   public func releaseOwnership(fan: UInt, clientID: ObjectIdentifier) {
     self.lock.lock()
     if let state = self.fanOwners[fan], state.clientID == clientID {
@@ -116,8 +106,8 @@ public final class FanArbitrator: @unchecked Sendable {
     self.lock.unlock()
   }
 
-  /// Decide whether `clientID` may write to `fan` at `priority`.
-  /// Updates the owner record on accept.
+  /// Record a claim unless another client has an unexpired claim with higher priority.
+  /// A claim expires after `ownerTTL` seconds without a new claim for that fan.
   public func decideClaim(
     fan: UInt,
     priority: Int,
@@ -147,8 +137,7 @@ public final class FanArbitrator: @unchecked Sendable {
     return .accepted(clientName: clientName)
   }
 
-  /// Snapshot of current ownership for diagnostics. Fans without an owner
-  /// are not included. Sorted by fan index.
+  /// Return a diagnostic snapshot of fans with owner records, sorted by fan index.
   public func getOwnershipSnapshot(now: Date = Date()) -> [FanOwnershipSnapshotRow] {
     self.lock.lock()
     let snapshot = self.fanOwners.map { fan, state in
