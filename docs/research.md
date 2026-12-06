@@ -481,7 +481,7 @@ This section collects conjectures about *why* Apple may have designed the therma
 
 ### Why Aggressive Daemon Polling (250ms Under Load)?
 
-**Crash Recovery**: If a controlling app crashes while `Ftst=1`, the system needs to recover quickly. The 250ms polling under thermal load ensures the daemon can reclaim control before temperatures become dangerous.
+**Crash Recovery**: If a controlling app crashes while `Ftst=1`, the system needs to recover quickly. The 250ms polling under thermal load may help the daemon reclaim control before temperatures become dangerous.
 
 **Thermal Responsiveness**: Under high load, thermal conditions change rapidly. Faster polling allows the system to respond to sudden temperature spikes, even during mode transitions.
 
