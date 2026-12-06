@@ -94,7 +94,7 @@ Prior research [^7][^8][^9] found the following keys, which were verified for Ap
 | `FNum`             | `uint8` | Number of fans                                                                                                                           |
 | `F%dAc`            | `float` | Actual RPM (read-only)                                                                                                                   |
 | `F%dTg`            | `float` | Target RPM (0 to any value; not bounded by min/max)                                                                                      |
-| `F%dMn`            | `float` | Recommended minimum RPM (guideline, not enforced)                                                                                        |
+| `F%dMn`            | `float` | Recommended minimum RPM (guideline, appears not always enforced)                                                                         |
 | `F%dMx`            | `float` | Recommended maximum RPM (guideline, not enforced)                                                                                        |
 | `F%dMd` or `F%dmd` | `uint8` | Mode (`0=auto`, `1=manual`, `3=system`). Key casing varies: For example, uppercase on M4 Max, lowercase on M5 Max. Probe both at runtime. |
 | `Ftst`             | `uint8` | Force/test flag. Absent on M5 Max.                                                                                                       |
