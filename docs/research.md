@@ -364,7 +364,7 @@ This approach is intended to be self-discovering. In testing, M1 and M5 Max used
 1. When the **last** manual fan returns to automatic, set its mode and target RPM to 0, then read `Ftst` from hardware if the helper detected `Ftst`.
 2. If `Ftst=1`, write `Ftst=0` to return control to `thermalmonitord`
 3. If `Ftst=0`, no reset is needed.
-4. `thermalmonitord` regains control and sets mode to 3 (system)
+4. `thermalmonitord` regains control and the firmware reports mode 3 (system)
 5. Fans can drop to 0 RPM if thermal conditions allow
 
 **Important**: Only reset `Ftst=0` when **all** fans are returning to automatic and `Ftst` is currently set. If other fans remain in manual mode, only set the target fan's mode and target RPM to 0.
