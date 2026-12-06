@@ -101,7 +101,7 @@ Prior research [^7][^8][^9] found the following keys, which were verified for Ap
 
 **Note on Min/Max Values**: The `F%dMn` and `F%dMx` keys report recommended operating ranges, not hard limits. Testing confirms:
 
-- Target can be set to 0 RPM (fan stops completely)
+- Target can be set to 0 RPM (fan can stop completely)
 - Target can be set below the reported minimum (fan will spin at achievable speed)
 - Target can be set above the reported maximum (fan will exceed reported max if physically capable)
 
