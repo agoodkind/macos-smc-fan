@@ -38,18 +38,20 @@ public struct SMCXPCTransportError: LocalizedError, Sendable {
 
 // MARK: - SMCXPCConnectionInvalidatedError
 
-/// A request scope reports this error if its helper connection becomes invalid or its client
-/// shuts down. Caller cancellation produces `CancellationError`.
+/// Thrown when a request scope's connection was invalidated because the
+/// helper endpoint disappeared or the client shut down. Distinct from
+/// CancellationError, which only ever means the caller cancelled the work.
 public struct SMCXPCConnectionInvalidatedError: LocalizedError, Sendable {
   public var errorDescription: String? {
     "SMC helper connection was invalidated"
   }
 
   public init() {
+    // Public no-op; this error type has no stored state.
   }
 }
 
-/// A synchronous request exceeded its time limit.
+/// Thrown when a sync call exceeds its bounded wait.
 public struct SMCXPCTimeoutError: LocalizedError, Sendable {
   public let label: String
   public let seconds: TimeInterval

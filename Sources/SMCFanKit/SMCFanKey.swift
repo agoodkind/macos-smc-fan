@@ -22,7 +22,11 @@ public enum SMCFanKey {
   public static let modeLower = "F%dmd"
   public static let modeUpper = "F%dMd"
 
-  /// Fan indices start at zero. For example, `F%dAc` becomes `F0Ac` for fan 0.
+  /// Format a fan key template with the fan index
+  /// - Parameters:
+  ///   - template: The key template (e.g., "F%dAc")
+  ///   - fan: The fan index
+  /// - Returns: The formatted key (e.g., "F0Ac")
   public static func key(_ template: String, fan: Int) -> String {
     String(format: template, fan)
   }

@@ -69,7 +69,7 @@ public class FanController {
     return .ftstUnlock
   }
 
-  /// Set `Ftst` and retry writing manual mode. Each wait blocks its calling thread.
+  /// Synchronously unlock fan control using Ftst (force test) sequence.
   public func unlockFanControlSync(
     fanIndex: Int = 0,
     maxRetries: Int = 100,
@@ -113,7 +113,7 @@ public class FanController {
     throw SMCError.timeout
   }
 
-  /// Set `Ftst` and retry writing manual mode. Each wait suspends its calling task.
+  /// Asynchronously unlock fan control using Ftst (force test) sequence.
   public func unlockFanControl(
     fanIndex: Int = 0,
     maxRetries: Int = 100,
