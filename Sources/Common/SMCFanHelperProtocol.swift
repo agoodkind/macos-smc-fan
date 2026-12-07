@@ -80,10 +80,6 @@ public typealias SMCFanHelperIdentityReply =
 public enum SMCFanPriority {
   /// `fancurveagent` uses this priority for its normal passive curve.
   public static let curveNormal = 10
-  /// `lmd` uses this priority to hold and then reduce fan speed after unloading a language model.
-  public static let llmCooling = 20
-  /// FanCoordinator in `lmd` uses this priority during language model inference.
-  public static let llmActive = 50
   /// Use when a user requests a fan boost in a GUI.
   public static let userBoost = 50
 }

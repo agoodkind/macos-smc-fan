@@ -205,7 +205,7 @@ struct RequestScopeXPCTests {
 
     let requestTask = Task { try await fixture.client.setFanAuto(0, scope: scope) }
 
-    #expect(await voidOutcome(from: requestTask) == .conflict("owned by lmd"))
+    #expect(await voidOutcome(from: requestTask) == .conflict("owned by another client"))
   }
 
   @Test("scoped helper rejection remains a helper error")

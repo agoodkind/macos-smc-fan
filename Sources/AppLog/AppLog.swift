@@ -13,7 +13,7 @@ import os
 
 // MARK: - Privacy
 
-/// Use `OSLogPrivacy` syntax to specify which interpolated values can appear in unified logs.
+/// Privacy annotations use syntax matching `OSLogPrivacy`.
 public struct AppLogPrivacy: Sendable {
   public static let `public` = AppLogPrivacy(.public)
   public static let `private` = AppLogPrivacy(.private)
@@ -116,7 +116,7 @@ public enum AppLog {
 
   /// Initialize logging at executable startup. `LoggingSystem.bootstrap` aborts on a second call.
   /// A lock ensures only one caller installs a Swift log handler.
-  /// Each call updates its subsystem and logs process startup information.
+  /// Each call sets a subsystem for new AppLog channels and logs process startup information.
   public static func bootstrap(subsystem: String) {
     bootstrapLock.lock()
     let firstCall = !_bootstrapped
