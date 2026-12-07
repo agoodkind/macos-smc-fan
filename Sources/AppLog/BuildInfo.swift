@@ -5,8 +5,8 @@
 //  Created by Alexander Goodkind <alex@goodkind.io> on 2026-01-18.
 //  Copyright © 2026, all rights reserved.
 //
-//  Moved from SMCFanLogging/LogBootstrap.swift.
-//  Emitted as a single process.started notice in AppLog.bootstrap.
+
+// AppLog.bootstrap includes build metadata in its process.started notice.
 
 import CryptoKit
 import Foundation

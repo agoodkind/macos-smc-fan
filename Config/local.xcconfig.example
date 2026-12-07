@@ -1,6 +1,6 @@
-// Copy to Config/local.xcconfig and fill in your values
-// Find CERT_ID with: security find-identity -v -p codesigning
-// Find DEVELOPMENT_TEAM at: https://developer.apple.com/account
+// Copy this example to local.xcconfig before setting signing credentials.
+// Run `security find-identity -v -p codesigning` to find CODE_SIGN_IDENTITY.
+// Find DEVELOPMENT_TEAM at https://developer.apple.com/account.
 
 CODE_SIGN_IDENTITY = Developer ID Application
 DEVELOPMENT_TEAM = YOUR_TEAM_ID

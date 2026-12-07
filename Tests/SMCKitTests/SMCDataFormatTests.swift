@@ -11,8 +11,6 @@ import XCTest
 
 @testable import SMCKit
 
-/// Unit tests for SMC data format conversions.
-/// Tests the production SMCDataFormat code without requiring hardware access.
 final class SMCDataFormatTests: XCTestCase {
 
   // MARK: - Apple Silicon Float Format (IEEE 754, little-endian)
@@ -103,7 +101,6 @@ final class SMCDataFormatTests: XCTestCase {
   }
 
   func testBytesToFloat_UndersizedArray() {
-    // Should not crash with fewer than expected bytes
     expect(SMCDataFormat.float(from: [], size: 4)) == 0
     expect(SMCDataFormat.float(from: [1], size: 4)) == 0
     expect(SMCDataFormat.float(from: [], size: 2)) == 0

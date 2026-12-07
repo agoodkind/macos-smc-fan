@@ -12,27 +12,22 @@ import SMCKit
 
 private let log = AppLog.make(category: "FanControl")
 
-/// Delay after writing the Ftst key before the mode key accepts manual writes.
+/// Allow firmware time to process `Ftst` before attempting a manual mode write.
 private let ftstSettleDelaySeconds: TimeInterval = 0.5
 private let ftstSettleDelayNanoseconds: UInt64 = 500_000_000
-/// Backoff between mode-key write retries while waiting for the unlock to land.
 private let ftstRetryDelaySeconds: TimeInterval = 0.1
 private let ftstRetryDelayNanoseconds: UInt64 = 100_000_000
 
 // MARK: - Fan Control Strategy
 
-/// Strategy used to enable manual fan control
 public enum FanControlStrategy: Sendable {
-  /// Direct mode key write succeeded
   case direct
 
-  /// Ftst (force test) unlock was required
   case ftstUnlock
 }
 
 // MARK: - Fan Controller
 
-/// Manages fan control operations on SMC hardware.
 public class FanController {
   public let connection: SMCConnection
   public let config: SMCHardwareConfig
@@ -49,7 +44,6 @@ public class FanController {
 
   // MARK: - Control Operations
 
-  /// Enable manual fan control mode for a specific fan.
   public func enableManualMode(fanIndex: Int) throws -> FanControlStrategy {
     let modeKey = SMCFanKey.key(config.modeKeyFormat, fan: fanIndex)
 
@@ -163,7 +157,6 @@ public class FanController {
     throw SMCError.timeout
   }
 
-  /// Reset fan control by disabling force test mode.
   public func resetFanControl() throws {
     log.debug("fan.ftst.reset value=0")
     try connection.writeKey(SMCFanKey.forceTest, bytes: [0])

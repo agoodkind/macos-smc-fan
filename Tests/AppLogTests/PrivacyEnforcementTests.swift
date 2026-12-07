@@ -5,20 +5,16 @@
 //  Created by Alexander Goodkind <alex@goodkind.io> on 2026-01-18.
 //  Copyright © 2026, all rights reserved.
 //
-//  Guard B: compile-time privacy enforcement.
-//
-//  The #if false block below must FAIL to compile when flipped to #if true.
-//  Scripts/check-privacy-enforcement.sh automates this verification.
 
 import AppLog
 import Testing
 
 #if false
-  // Flip to #if true and run `swift build` to confirm the compiler rejects unannotated interpolation.
+  // [check-privacy-enforcement.sh](../../Scripts/check-privacy-enforcement.sh) enables this
+  // block and runs `swift build`. Interpolation without a privacy argument must fail to compile.
   func shouldNotCompile() {
     let log = AppLog.make(category: "Test")
     let name = "alice"
-    // The line below must NOT compile: missing required privacy: argument.
     log.info("session.created name=\(name)")
   }
 #endif

@@ -8,12 +8,11 @@
 
 import Foundation
 
-/// Radix used when rendering SMC codes as hexadecimal in diagnostics.
 private let hexRadix = 16
 
 // MARK: - SMC Command
 
-/// SMC command selectors for IOConnectCallStructMethod
+/// `kernelIndex` selects an IOKit method for `IOConnectCallStructMethod`. Other cases identify SMC commands.
 public enum SMCCommand: UInt8 {
   case kernelIndex = 2
   case readBytes = 5
@@ -24,7 +23,6 @@ public enum SMCCommand: UInt8 {
 
 // MARK: - SMC Error
 
-/// Swift-native error type for SMC operations
 public enum SMCError: LocalizedError, Sendable {
   case connectionFailed
   case firmware(SMCResultCode)
@@ -50,20 +48,20 @@ public enum SMCError: LocalizedError, Sendable {
 
 // MARK: - SMC Result Code
 
-/// SMC firmware result codes (from VirtualSMC SDK - AppleSmc.h)
-/// These are returned in output.result field, distinct from IOKit return values.
+/// VirtualSMC's `AppleSmc.h` documents firmware status codes for `SMCParamStruct.result`.
+/// IOKit reports its own status separately.
 public enum SMCResultCode: UInt8, CustomStringConvertible, Sendable {
-  case badArgumentError = 0x89  // Bad argument to SMC function
-  case badCommand = 0x82  // Firmware rejected (e.g., write to F%dMd in Mode 3)
-  case badParameter = 0x83  // Invalid parameter value
-  case commCollision = 0x80  // Communication collision
+  case badArgumentError = 0x89  // Firmware rejected a function argument.
+  case badCommand = 0x82  // Firmware can reject a write to `F%dMd` in mode 3 (system mode).
+  case badParameter = 0x83  // Firmware rejected a parameter value.
+  case commCollision = 0x80  // SMC requests collided.
   case error = 0x01
-  case framingError = 0x88  // Protocol framing error
-  case keySizeMismatch = 0x87  // Data size mismatch
-  case notFound = 0x84  // Key does not exist
-  case notReadable = 0x85  // Key is write-only
-  case notWritable = 0x86  // Key is read-only
-  case spuriousData = 0x81  // Unexpected data
+  case framingError = 0x88  // Firmware reported a protocol framing error.
+  case keySizeMismatch = 0x87  // Firmware reported a data size mismatch.
+  case notFound = 0x84  // Firmware could not find this key.
+  case notReadable = 0x85  // A write-only key does not support reads.
+  case notWritable = 0x86  // A read-only key does not support writes.
+  case spuriousData = 0x81  // Firmware received unexpected data.
   case success = 0x00
 
   public var description: String {
@@ -88,7 +86,7 @@ public enum SMCResultCode: UInt8, CustomStringConvertible, Sendable {
 
 // MARK: - SMC Data Structures
 
-/// 80-byte structure matching AppleSMC kernel interface
+/// AppleSMC expects this 80-byte layout for requests and responses.
 public struct SMCParamStruct {
   public typealias Bytes32 = (
     UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8,
@@ -105,7 +103,6 @@ public struct SMCParamStruct {
     public var release: UInt16 = 0
 
     public init() {
-      // Fields use their declared default values.
     }
   }
 
@@ -117,7 +114,6 @@ public struct SMCParamStruct {
     public var memPLimit: UInt32 = 0
 
     public init() {
-      // Fields use their declared default values.
     }
   }
 
@@ -127,7 +123,6 @@ public struct SMCParamStruct {
     public var dataAttributes: UInt8 = 0
 
     public init() {
-      // Fields use their declared default values.
     }
   }
 
@@ -146,6 +141,5 @@ public struct SMCParamStruct {
   )
 
   public init() {
-    // Fields use their declared default values.
   }
 }

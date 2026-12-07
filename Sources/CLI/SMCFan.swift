@@ -12,9 +12,7 @@ import SMCFanProtocol
 
 private let log = AppLog.make(category: "XPCClient")
 
-/// Exit code used for CLI usage errors such as a missing argument value.
 private let usageErrorExitCode: Int32 = 2
-/// The `set` command requires a fan index and an RPM target.
 private let setCommandArgumentCount = 2
 
 /// Parsed CLI invocation: a command, its positional arguments, and the

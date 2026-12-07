@@ -10,7 +10,6 @@ import Foundation
 
 // MARK: - Fan Key Constants
 
-/// Well-known SMC keys for fan control
 public enum SMCFanKey {
   public static let count = "FNum"
   public static let actual = "F%dAc"
@@ -19,8 +18,7 @@ public enum SMCFanKey {
   public static let maximum = "F%dMx"
   public static let forceTest = "Ftst"
 
-  // Mode key casing varies across hardware generations.
-  // Probed at runtime; see SMCHardwareConfig.
+  // Mode key casing varies across hardware generations. `SMCHardwareConfig` probes both spellings as needed.
   public static let modeLower = "F%dmd"
   public static let modeUpper = "F%dMd"
 
