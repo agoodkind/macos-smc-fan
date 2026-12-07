@@ -13,7 +13,7 @@ import os
 
 // MARK: - Privacy
 
-/// Privacy annotations use syntax matching `OSLogPrivacy`.
+/// Use `OSLogPrivacy` syntax to specify which interpolated values can appear in unified logs.
 public struct AppLogPrivacy: Sendable {
   public static let `public` = AppLogPrivacy(.public)
   public static let `private` = AppLogPrivacy(.private)
