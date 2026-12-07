@@ -73,7 +73,7 @@ struct FanArbitratorTests {
     let lowID = ObjectIdentifier(low)
     let highID = ObjectIdentifier(high)
     arbitrator.registerClientName("curve", for: lowID)
-    arbitrator.registerClientName("lmd", for: highID)
+    arbitrator.registerClientName("high-priority-client", for: highID)
     _ = arbitrator.decideClaim(fan: 0, priority: 10, clientID: lowID)
     let result = arbitrator.decideClaim(fan: 0, priority: 50, clientID: highID)
     if case .rejected = result { Issue.record("higher priority must preempt") }

@@ -83,10 +83,6 @@ public typealias SMCFanHelperIdentityReply =
 public enum SMCFanPriority {
   /// Default passive curve. fancurveagent normal operation.
   public static let curveNormal = 10
-  /// Cooldown after LLM unload. lmd during hold and ramp down.
-  public static let llmCooling = 20
-  /// Active LLM inference. lmd's FanCoordinator while inference runs.
-  public static let llmActive = 50
   /// User initiated boost from the GUI.
   public static let userBoost = 50
 }

@@ -183,7 +183,7 @@ final class RequestScopeTestHelper: NSObject, SMCFanHelperProtocol, @unchecked S
 
     switch autoReply {
     case .conflict:
-      reply(false, true, "owned by lmd")
+      reply(false, true, "owned by another client")
     case .success:
       reply(true, false, nil)
     case .withhold:
