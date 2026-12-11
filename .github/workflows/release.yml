@@ -23,6 +23,7 @@ concurrency:
 # Grant permissions requested by reusable workflow jobs.
 permissions:
   contents: write
+  actions: write
   id-token: write
   attestations: write
   artifact-metadata: write
