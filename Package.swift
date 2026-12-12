@@ -11,7 +11,7 @@ import PackageDescription
 
 let package = Package(
   name: "SMCFan",
-  platforms: [.macOS(.v11)],
+  platforms: [.macOS(.v12)],
   products: [
     .library(name: "SMCKit", targets: ["SMCKit"]),
     .library(name: "SMCFanKit", targets: ["SMCFanKit"]),
