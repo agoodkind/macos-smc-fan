@@ -14,12 +14,12 @@ SWIFT_MK_OWN_RUN := 1
 SWIFT_MK_DERIVED_DATA := $(BUILD_DIR)
 SMC_GENERATOR := xcodegen
 SWIFT_GENERATE_CMD = "$(SWIFT_MK_BIN)" toolchain generate --generator $(SMC_GENERATOR)
-SWIFT_BUILD_CMD := $(MAKE) SWIFT_MK_SKIP_FETCH=1 build-local
+SWIFT_BUILD_CMD := $(MAKE) _SWIFT_MK_PROVISIONED=1 build-local
 # Release jobs supply RELEASE_TAG and notarize signed app archives.
-SWIFT_MK_RELEASE_BUILD_CMD := $(MAKE) SWIFT_MK_SKIP_FETCH=1 build && ditto -c -k --keepParent Products/SMCFanHelper.app dist/SMCFanHelper-$$RELEASE_TAG.zip
+SWIFT_MK_RELEASE_BUILD_CMD := $(MAKE) _SWIFT_MK_PROVISIONED=1 build && ditto -c -k --keepParent Products/SMCFanHelper.app dist/SMCFanHelper-$$RELEASE_TAG.zip
 SWIFT_CLEAN_CMD := rm -rf $(BUILD_DIR) $(PRODUCTS_DIR) SMCFanApp.xcodeproj
 SWIFT_TEST_CMD = "$(SWIFT_MK_BIN)" toolchain swiftpm test
-SWIFT_DEPLOY_CMD := $(MAKE) SWIFT_MK_SKIP_FETCH=1 install-helper
+SWIFT_DEPLOY_CMD := $(MAKE) _SWIFT_MK_PROVISIONED=1 install-helper
 # swift-mk checks logging and derives dead-code coverage from generated Xcode schemes
 # and platforms. It also sets compiler options required for indexing.
 SWIFT_XCODE_PROJECT := SMCFanApp.xcodeproj
