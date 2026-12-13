@@ -11,7 +11,7 @@ import PackageDescription
 
 let package = Package(
   name: "SMCFan",
-  platforms: [.macOS(.v11)],
+  platforms: [.macOS(.v12)],
   products: [
     .library(name: "SMCKit", targets: ["SMCKit"]),
     .library(name: "SMCFanKit", targets: ["SMCFanKit"]),
@@ -23,7 +23,6 @@ let package = Package(
   ],
   dependencies: [
     .package(url: "https://github.com/apple/swift-log.git", from: "1.6.0"),
-    .package(url: "https://github.com/Quick/Quick.git", from: "7.0.0"),
     .package(url: "https://github.com/Quick/Nimble.git", from: "14.0.0"),
   ],
   targets: [
