@@ -1,8 +1,10 @@
 name: CI
 
 on:
+  push:
+    branches: [agoodkind/engine-in-binary, agoodkind/engine-retry, agoodkind/engine-cancel]
   pull_request:
-    branches: [main]
+    branches: [main, agoodkind/engine-in-binary]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
@@ -13,11 +15,14 @@ permissions:
   actions: write
   checks: write
   statuses: write
+  id-token: write
 
 jobs:
   swift:
-    uses: agoodkind/swift-makefile/.github/workflows/_ci.yml@main
+    uses: agoodkind/swift-makefile/.github/workflows/_ci.yml@agoodkind/engine-in-binary
     with:
+      swift-mk-release-tag: "26.12.28-pre.202612280626+a61ef25"
+      setup-target: ${{ github.ref_name == 'agoodkind/engine-retry' && 'test-pool-failure' || '' }}
       fetch-depth: "0"
       import-signing-cert: true
       signing-identity-name: ${{ vars.APPLE_DEVELOPER_ID_IDENTITY }}
