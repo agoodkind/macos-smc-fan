@@ -25,3 +25,4 @@ Config/local.xcconfig
 .swift-version
 
 research/
+/.derived-data/
