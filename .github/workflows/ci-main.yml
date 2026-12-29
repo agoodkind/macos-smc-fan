@@ -1,0 +1,28 @@
+name: CI (main)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-main-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write
+  statuses: write
+  id-token: write
+
+jobs:
+  swift:
+    uses: agoodkind/swift-makefile/.github/workflows/_ci.yml@main
+    with:
+      force-hosted: true
+      release-dry-run: false
+      import-signing-cert: false
+      wait-for-downstack: false
+      brew-packages: ccache
+      fetch-depth: "0"
+    secrets: inherit
