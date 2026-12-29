@@ -10,8 +10,6 @@ HELPER_BUNDLE_ID ?= io.goodkind.smcfanhelper
 # and DEVELOPMENT_TEAM from local settings. Use its toolchain commands for generation and builds.
 # Defer expansion of SWIFT_GENERATE_CMD until swift.mk defines SWIFT_MK_BIN.
 SWIFT_MK_BUILD_VARIANT := $(CONFIGURATION)
-SWIFT_MK_RELEASE_TAG := 26.12.29-pre.202612290005+4612d52
-SWIFT_MK_BASE_URL := https://raw.githubusercontent.com/agoodkind/swift-makefile/agoodkind/engine-in-binary
 SWIFT_MK_REQUIRED_SETTINGS := DEVELOPMENT_TEAM
 SWIFT_MK_BUILD_PRODUCTS := Products/SMCFanHelper.app Products/smcfan
 SWIFT_MK_DERIVED_DATA := $(BUILD_DIR)
