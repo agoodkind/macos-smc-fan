@@ -13,11 +13,13 @@ permissions:
   actions: write
   checks: write
   statuses: write
+  id-token: write
 
 jobs:
   swift:
     uses: agoodkind/swift-makefile/.github/workflows/_ci.yml@main
     with:
+      brew-packages: ccache
       fetch-depth: "0"
       import-signing-cert: true
       signing-identity-name: ${{ vars.APPLE_DEVELOPER_ID_IDENTITY }}

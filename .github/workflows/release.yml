@@ -32,6 +32,7 @@ jobs:
   release:
     uses: agoodkind/swift-makefile/.github/workflows/_release.yml@main
     with:
+      brew-packages: ccache
       release-track: ${{ github.event_name == 'workflow_dispatch' && inputs.release-track || '' }}
       release-on-merge: manual
       signing-identity-name: ${{ vars.APPLE_DEVELOPER_ID_IDENTITY }}

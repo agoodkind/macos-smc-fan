@@ -9,14 +9,17 @@ HELPER_BUNDLE_ID ?= io.goodkind.smcfanhelper
 # swift-mk sets build signing through XCODE_XCCONFIG_FILE using CODE_SIGN_IDENTITY
 # and DEVELOPMENT_TEAM from local settings. Use its toolchain commands for generation and builds.
 # Defer expansion of SWIFT_GENERATE_CMD until swift.mk defines SWIFT_MK_BIN.
-SWIFT_MK_MODULES := swift-build.mk swift-release.mk
-SWIFT_MK_OWN_RUN := 1
+SWIFT_MK_BUILD_VARIANT := $(CONFIGURATION)
+SWIFT_MK_RELEASE_TAG := 26.12.29-pre.202612290005+4612d52
+SWIFT_MK_BASE_URL := https://raw.githubusercontent.com/agoodkind/swift-makefile/agoodkind/engine-in-binary
+SWIFT_MK_REQUIRED_SETTINGS := DEVELOPMENT_TEAM
+SWIFT_MK_BUILD_PRODUCTS := Products/SMCFanHelper.app Products/smcfan
 SWIFT_MK_DERIVED_DATA := $(BUILD_DIR)
 SMC_GENERATOR := xcodegen
 SWIFT_GENERATE_CMD = "$(SWIFT_MK_BIN)" toolchain generate --generator $(SMC_GENERATOR)
 SWIFT_BUILD_CMD := $(MAKE) _SWIFT_MK_PROVISIONED=1 build-local
 # Release jobs supply RELEASE_TAG and notarize signed app archives.
-SWIFT_MK_RELEASE_BUILD_CMD := $(MAKE) _SWIFT_MK_PROVISIONED=1 build && ditto -c -k --keepParent Products/SMCFanHelper.app dist/SMCFanHelper-$$RELEASE_TAG.zip
+SWIFT_MK_RELEASE_BUILD_CMD := $(MAKE) _SWIFT_MK_PROVISIONED=1 build-local && ditto -c -k --keepParent Products/SMCFanHelper.app dist/SMCFanHelper-$$RELEASE_TAG.zip
 SWIFT_CLEAN_CMD := rm -rf $(BUILD_DIR) $(PRODUCTS_DIR) SMCFanApp.xcodeproj
 SWIFT_TEST_CMD = "$(SWIFT_MK_BIN)" toolchain swiftpm test
 SWIFT_DEPLOY_CMD := $(MAKE) _SWIFT_MK_PROVISIONED=1 install-helper
@@ -36,7 +39,7 @@ generate-project:
 	"$(SWIFT_MK_BIN)" toolchain generate --generator $(SMC_GENERATOR)
 
 # swift-mk exports XCODE_XCCONFIG_FILE before building either scheme.
-build-local: generate
+build-local:
 	"$(SWIFT_MK_BIN)" toolchain build --generator $(SMC_GENERATOR) \
 		--project SMCFanApp.xcodeproj \
 		--scheme SMCFanHelper \
