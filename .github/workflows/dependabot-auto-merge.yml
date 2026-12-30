@@ -1,4 +1,4 @@
-name: Dependabot auto-merge
+name: Dependabot
 
 on:
   pull_request:
@@ -14,6 +14,7 @@ permissions:
 
 jobs:
   dependabot:
+    name: Auto-merge
     runs-on: ubuntu-latest
     if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.draft == false
     steps:

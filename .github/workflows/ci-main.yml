@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   swift:
+    name: Swift
     uses: agoodkind/swift-makefile/.github/workflows/_ci.yml@main
     with:
       force-hosted: true
