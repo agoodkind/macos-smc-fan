@@ -23,6 +23,7 @@ jobs:
       force-hosted: true
       release-dry-run: false
       import-signing-cert: false
+      apple-team-id: ${{ vars.APPLE_TEAM_ID }}
       wait-for-downstack: false
       brew-packages: ccache
       fetch-depth: "0"
