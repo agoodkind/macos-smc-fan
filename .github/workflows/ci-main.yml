@@ -22,7 +22,8 @@ jobs:
     with:
       force-hosted: true
       release-dry-run: false
-      import-signing-cert: false
+      import-signing-cert: true
+      signing-identity-name: ${{ vars.APPLE_DEVELOPER_ID_IDENTITY }}
       apple-team-id: ${{ vars.APPLE_TEAM_ID }}
       wait-for-downstack: false
       brew-packages: ccache
